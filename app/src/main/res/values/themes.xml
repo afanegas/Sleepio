@@ -1,0 +1,3 @@
+<resources>
+    <style name="Theme.Sleepio" parent="android:Theme.DeviceDefault.NoActionBar" />
+</resources>
