@@ -40,6 +40,9 @@ class DiaryViewModel(private val store: DiaryStore) : ViewModel() {
     /** Applies from this evening. The next review follows after 7 nights. */
     fun decideWindow(minutes: Int) = updateProgram { it.copy(decisions = it.decisions + WindowDecision(today, minutes)) }
 
+    fun finishWithWindow(minutes: Int) =
+        updateProgram { it.copy(decisions = it.decisions + WindowDecision(today, minutes, finished = true)) }
+
     fun stopWindow() = updateProgram { it.copy(decisions = it.decisions + WindowDecision(today, null)) }
 
     private fun updateProgram(change: (Program) -> Program) = update(diary.copy(program = change(diary.program)))

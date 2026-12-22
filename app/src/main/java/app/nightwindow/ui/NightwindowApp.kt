@@ -80,6 +80,7 @@ fun NightwindowApp(viewModel: DiaryViewModel) {
             stage = stage,
             review = stage.review,
             onDecide = { viewModel.decideWindow(it); closeDetail() },
+            onFinish = { viewModel.finishWithWindow(stage.minutes); closeDetail() },
             onClose = closeDetail,
         )
         return
@@ -108,12 +109,14 @@ fun NightwindowApp(viewModel: DiaryViewModel) {
                     today = today,
                     onOpenNight = { editing = it },
                     onOpenDetail = { detail = it },
+                    onWindow = viewModel::decideWindow,
                 )
                 Tab.HISTORY -> HistoryScreen(nights, today, onOpen = { editing = it })
                 Tab.SETTINGS -> SettingsScreen(
                     window = stage as? Stage.InWindow,
                     safeToStart = diary.program.safeToStart,
                     onWakeTime = viewModel::setWakeTime,
+                    onResume = viewModel::decideWindow,
                     onStop = viewModel::stopWindow,
                     onSafetyCheck = { detail = Detail.SAFETY_CHECK },
                 )

@@ -72,6 +72,15 @@ fun FirstWindowScreen(stage: Stage.FirstWindowReady, onStart: (LocalTime) -> Uni
             TimeQuestion("When do you want to get up every day?", wakeTime, wakeTime) { wakeTime = it }
             Text("Choose a time that works every day of the week.", style = MaterialTheme.typography.bodySmall)
         }
+        if (stage.alreadyTooSleepy) {
+            InfoCard {
+                Text("Please see a doctor first", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.error)
+                Text(
+                    "You were already very sleepy during the day in your baseline. That can have another cause, " +
+                        "such as sleep apnoea, and a sleep window would make you sleepier.",
+                )
+            }
+        }
         WindowRules()
         SleepinessWarning()
         Button(onClick = { onStart(wakeTime) }, modifier = Modifier.fillMaxWidth()) {
@@ -86,6 +95,7 @@ fun ReviewScreen(
     stage: Stage.InWindow,
     review: Review.Ready,
     onDecide: (minutes: Int) -> Unit,
+    onFinish: () -> Unit,
     onClose: () -> Unit,
 ) {
     val suggested = review.suggestedMinutes
@@ -104,14 +114,24 @@ fun ReviewScreen(
         InfoCard {
             Text(
                 when {
-                    suggested > stage.minutes -> "Suggestion: 15 minutes longer"
-                    suggested < stage.minutes -> "Suggestion: 15 minutes shorter"
+                    suggested > stage.minutes -> "Suggestion: ${suggested - stage.minutes} minutes longer"
+                    suggested < stage.minutes -> "Suggestion: ${stage.minutes - suggested} minutes shorter"
                     else -> "Suggestion: keep your window"
                 },
                 style = MaterialTheme.typography.titleLarge,
             )
-            Text(reason(stage.minutes, review))
+            Text(reason(stage, review))
             WindowTimes(bedTimeFor(stage.wakeTime, suggested), stage.wakeTime, suggested)
+        }
+        if (review.stuck) {
+            InfoCard {
+                Text("Time to ask for help", style = MaterialTheme.typography.titleLarge)
+                Text(
+                    "You have used the shortest window for at least 3 weeks, and your sleep is not solid yet. " +
+                        "Please talk to a doctor or sleep specialist, and show them your diary. " +
+                        "You can stop the window in Settings.",
+                )
+            }
         }
         Button(onClick = { onDecide(suggested) }, modifier = Modifier.fillMaxWidth()) {
             Text(if (suggested == stage.minutes) "Continue" else "Accept")
@@ -121,15 +141,30 @@ fun ReviewScreen(
                 Text("Keep current window")
             }
         }
+        if (review.canFinish) {
+            InfoCard {
+                Text("Do you feel good during the day?", style = MaterialTheme.typography.titleLarge)
+                Text(
+                    "Then you can finish here and keep your current window of " +
+                        "${formatDuration(stage.minutes.toDouble())}. More time in bed often brings lighter sleep, not more of it.",
+                )
+                OutlinedButton(onClick = onFinish, modifier = Modifier.fillMaxWidth()) { Text("Finish with this window") }
+            }
+        }
     }
 }
 
 /** Minutes over the window that are still normal when bedtimes vary a little. */
 private const val LONGER_IN_BED_MARGIN = 30
 
-private fun reason(current: Int, review: Review.Ready): String {
+private fun reason(stage: Stage.InWindow, review: Review.Ready): String {
+    val current = stage.minutes
     val efficiency = review.average.efficiency
     return when {
+        stage.tooSleepy && review.suggestedMinutes > current ->
+            "You were very sleepy during the day, so more time in bed comes first. Your efficiency is $efficiency%."
+        stage.tooSleepy ->
+            "You were very sleepy during the day, although your window already has the longest length of 9 hours. Please talk to a doctor."
         efficiency >= LENGTHEN_FROM_EFFICIENCY && current == MAX_WINDOW ->
             "Your efficiency is $efficiency%. Your window already has the longest length of 9 hours."
         efficiency >= LENGTHEN_FROM_EFFICIENCY ->

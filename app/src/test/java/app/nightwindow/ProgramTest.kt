@@ -99,7 +99,7 @@ class ProgramTest {
     @Test fun `the review comes after 7 nights in the window`() {
         assertEquals(Review.NotYet(today.plusDays(1)), review(inWindow(375, 6, week(330, 375))))
         assertEquals(
-            Review.Ready(SleepStats(375.0, 330.0), 7, 390),
+            Review.Ready(SleepStats(375.0, 330.0), 7, 390, stuck = false, canFinish = false),
             review(inWindow(375, 7, week(330, 375))),
         )
     }
@@ -115,6 +115,70 @@ class ProgramTest {
         val old = (7L..13L).map { night(it, 100, 480) }
         val ready = review(inWindow(375, 7, week(330, 375) + old)) as Review.Ready
         assertEquals(88, ready.average.efficiency)
+    }
+
+    /** Seven nights with the given sleepiness, newest first. */
+    private fun sleepyWeek(asleep: Int, inBed: Int, vararg sleepiness: Sleepiness) =
+        week(asleep, inBed).mapIndexed { i, night -> night.copy(sleepiness = sleepiness.getOrElse(i) { Sleepiness.NONE }) }
+
+    private fun window(diary: Diary) = diary.stageOn(today) as Stage.InWindow
+
+    @Test fun `three very sleepy days or nodding off once is too sleepy`() {
+        val strong = Sleepiness.STRONG
+        assertEquals(false, window(inWindow(375, 7, sleepyWeek(330, 375, strong, strong))).tooSleepy)
+        assertEquals(true, window(inWindow(375, 7, sleepyWeek(330, 375, strong, strong, strong))).tooSleepy)
+        assertEquals(true, window(inWindow(375, 7, sleepyWeek(330, 375, Sleepiness.DANGEROUS))).tooSleepy)
+    }
+
+    @Test fun `sleepiness from before the window does not count`() {
+        val nights = sleepyWeek(330, 375, Sleepiness.NONE, Sleepiness.DANGEROUS)
+        // The entry of yesterday describes the day before yesterday.
+        assertEquals(false, window(inWindow(375, 2, nights)).tooSleepy)
+        assertEquals(true, window(inWindow(375, 3, nights)).tooSleepy)
+    }
+
+    @Test fun `too sleepy means 30 minutes more, even with low efficiency`() {
+        val diary = inWindow(390, 7, sleepyWeek(200, 390, Sleepiness.DANGEROUS))
+        assertEquals(420, (review(diary) as Review.Ready).suggestedMinutes)
+        assertEquals(540, window(inWindow(525, 1, emptyList())).relievedMinutes)
+    }
+
+    private fun withDecisions(nights: List<Night>, vararg decisions: Pair<Long, Int?>) = Diary(
+        nights,
+        Program(true, wake, decisions.map { (daysAgo, minutes) -> WindowDecision(today.minusDays(daysAgo), minutes) }),
+    )
+
+    @Test fun `stuck after three weeks in the shortest window`() {
+        val bad = week(280, 360) // 78 %
+        val threeWeeks = arrayOf<Pair<Long, Int?>>(21L to 360, 14L to 360, 7L to 360)
+        assertEquals(true, (review(withDecisions(bad, *threeWeeks)) as Review.Ready).stuck)
+        assertEquals(false, (review(withDecisions(week(330, 360), *threeWeeks)) as Review.Ready).stuck)
+        assertEquals(false, (review(withDecisions(bad, 21L to 375, 14L to 360, 7L to 360)) as Review.Ready).stuck)
+    }
+
+    @Test fun `finishing needs two weeks, good sleep and good days`() {
+        fun canFinish(diary: Diary) = (review(diary) as Review.Ready).canFinish
+        val good = week(312, 390) // 80 %
+        assertEquals(true, canFinish(withDecisions(good, 14L to 375, 7L to 390)))
+        assertEquals(false, canFinish(withDecisions(good, 7L to 390)))
+        assertEquals(false, canFinish(withDecisions(good, 21L to 375, 14L to null, 7L to 390)))
+        assertEquals(false, canFinish(withDecisions(week(300, 390), 14L to 375, 7L to 390)))
+        assertEquals(false, canFinish(withDecisions(sleepyWeek(312, 390, Sleepiness.STRONG), 14L to 375, 7L to 390)))
+    }
+
+    @Test fun `a finished window has no reviews but notices worse sleep`() {
+        fun finished(nights: List<Night>) =
+            Diary(nights, Program(true, wake, listOf(WindowDecision(today.minusDays(7), 390, finished = true))))
+        assertEquals(Review.Finished(sleepGotWorse = false), review(finished(week(312, 390))))
+        assertEquals(Review.Finished(sleepGotWorse = true), review(finished(week(300, 390))))
+        assertEquals(Review.Finished(sleepGotWorse = false), review(finished(week(300, 390).take(4))))
+    }
+
+    @Test fun `severe sleepiness in the baseline is noticed`() {
+        fun alreadyTooSleepy(nights: List<Night>) =
+            (Diary(nights, Program(true)).stageOn(today) as Stage.FirstWindowReady).alreadyTooSleepy
+        assertEquals(false, alreadyTooSleepy(week(330, 480)))
+        assertEquals(true, alreadyTooSleepy(sleepyWeek(330, 480, Sleepiness.DANGEROUS)))
     }
 
     @Test fun `after stopping, a new first window can be offered`() {
