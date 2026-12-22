@@ -12,6 +12,7 @@ import app.nightwindow.domain.Program
 import app.nightwindow.domain.ReminderSettings
 import app.nightwindow.domain.WindowDecision
 import app.nightwindow.domain.diaryDate
+import app.nightwindow.domain.withWakeTime
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
@@ -43,7 +44,7 @@ class DiaryViewModel(private val store: DiaryStore, private val onChanged: (Diar
 
     fun answerSafetyCheck(safeToStart: Boolean) = updateProgram { it.copy(safeToStart = safeToStart) }
 
-    fun setWakeTime(wakeTime: LocalTime) = updateProgram { it.copy(wakeTime = wakeTime) }
+    fun setWakeTime(wakeTime: LocalTime) = updateProgram { it.withWakeTime(wakeTime, today) }
 
     /** Applies from this evening. The next review follows after 7 nights. */
     fun decideWindow(minutes: Int) = updateProgram { it.copy(decisions = it.decisions + WindowDecision(today, minutes)) }

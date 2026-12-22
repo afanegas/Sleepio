@@ -69,7 +69,7 @@ class DiaryFlowTest {
         compose.onAllNodesWithText("7 h 00 min").onFirst().assertIsDisplayed()
 
         click("History")
-        click("7 h 00 min asleep, 23:10 to 07:10")
+        scrollAndClick("7 h 00 min asleep, 23:10 to 07:10")
         scrollAndClick("Awake in the night")
         click("Not at all")
         compose.onNodeWithContentDescription("Back").performClick() // undoes the correction

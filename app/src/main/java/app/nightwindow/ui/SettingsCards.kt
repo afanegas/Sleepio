@@ -122,8 +122,8 @@ fun BackupCard(viewModel: DiaryViewModel) {
 
     viewModel.pendingRestore?.let { backup ->
         ConfirmDialog(
-            question = "Replace your diary (${countNights(viewModel.diary.nights.size)}) " +
-                "with this backup (${countNights(backup.nights.size)})? The current diary will be lost.",
+            question = "Replace your diary (${nightCount(viewModel.diary.nights.size)}) " +
+                "with this backup (${nightCount(backup.nights.size)})? The current diary will be lost.",
             confirm = "Replace",
             dismiss = "Cancel",
             onConfirm = viewModel::confirmRestore,
@@ -131,5 +131,3 @@ fun BackupCard(viewModel: DiaryViewModel) {
         )
     }
 }
-
-private fun countNights(count: Int) = if (count == 1) "1 night" else "$count nights"

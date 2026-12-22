@@ -38,6 +38,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
@@ -325,12 +326,13 @@ private fun Choice(
     )
 }
 
-/** [selected] is null for a plain button. */
+/** A large button. [selected] is null if it is not a choice. */
 @Composable
-private fun ChoiceSurface(
+fun ChoiceSurface(
     selected: Boolean?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    shape: Shape = MaterialTheme.shapes.large,
     content: @Composable () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -340,13 +342,13 @@ private fun ChoiceSurface(
         Box(Modifier.heightIn(min = 52.dp), contentAlignment = Alignment.Center) { content() }
     }
     if (selected == null) {
-        Surface(onClick, modifier, shape = MaterialTheme.shapes.large, color = background, contentColor = foreground, content = centered)
+        Surface(onClick, modifier, shape = shape, color = background, contentColor = foreground, content = centered)
     } else {
         Surface(
             selected = selected,
             onClick = onClick,
             modifier = modifier.semantics { role = Role.RadioButton },
-            shape = MaterialTheme.shapes.large,
+            shape = shape,
             color = background,
             contentColor = foreground,
             content = centered,
