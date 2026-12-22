@@ -231,42 +231,6 @@ private fun Question(text: String) = Text(text, style = MaterialTheme.typography
 @Composable
 private fun Hint(text: String) = Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
-/** A large time that opens the clock dial. */
-@Composable
-private fun TimeButton(question: String, time: LocalTime, style: TextStyle, onChange: (LocalTime) -> Unit) {
-    var open by rememberSaveable { mutableStateOf(false) }
-    Surface(
-        onClick = { open = true },
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        modifier = Modifier.semantics { role = Role.Button },
-    ) {
-        Text(time.display(), Modifier.padding(horizontal = 20.dp, vertical = 8.dp), style = style)
-    }
-    if (open) {
-        TimeDialog(question, time, onPick = { onChange(it); open = false }, onDismiss = { open = false })
-    }
-}
-
-/** Buttons for small corrections. */
-@Composable
-private fun TimeSteps(name: String, time: LocalTime, onChange: (LocalTime) -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        listOf(-15, -5, 5, 15).forEach { minutes ->
-            val direction = if (minutes < 0) "earlier" else "later"
-            ChoiceSurface(
-                selected = null,
-                onClick = { onChange(time.plusMinutes(minutes.toLong())) },
-                modifier = Modifier
-                    .weight(1f)
-                    .semantics { contentDescription = "$name: ${abs(minutes)} minutes $direction" },
-            ) {
-                Text(if (minutes < 0) "−${-minutes}" else "+$minutes", style = MaterialTheme.typography.titleMedium)
-            }
-        }
-    }
-}
-
 /** Common answers in minutes, and a field for any other number. */
 @Composable
 private fun MinuteChoices(choices: List<Int>, value: Int?, onChange: (Int?) -> Unit) {

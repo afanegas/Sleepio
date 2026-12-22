@@ -22,10 +22,10 @@ const val MIN_WINDOW = 6 * 60
 const val MAX_WINDOW = 9 * 60
 const val LENGTHEN_FROM_EFFICIENCY = 85
 const val SHORTEN_BELOW_EFFICIENCY = 80
-private const val STEP = 15
+const val STEP = 15
 
 /** Spielman et al. allow 30 minutes more to relieve severe sleepiness quickly. */
-private const val SLEEPINESS_STEP = 30
+const val SLEEPINESS_STEP = 30
 /** This limit is this app's own choice. Nodding off counts on its own. */
 private const val MAX_VERY_SLEEPY_DAYS = 2
 private const val STUCK_AFTER_DAYS = 21L
@@ -37,6 +37,8 @@ data class Diary(
     val nights: List<Night> = emptyList(),
     val program: Program = Program(),
     val reminders: ReminderSettings = ReminderSettings(),
+    /** Null if no backup was saved since the app started to remember it. */
+    @Serializable(LocalDateSerializer::class) val lastBackup: LocalDate? = null,
 )
 
 @Serializable
