@@ -3,178 +3,174 @@ package app.nightwindow.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import app.nightwindow.R
 import app.nightwindow.domain.Night
+import app.nightwindow.domain.NightDraft
 import app.nightwindow.domain.NightError
-import app.nightwindow.domain.Sleep
-import app.nightwindow.domain.Sleepiness
-import app.nightwindow.domain.findError
-import java.time.LocalDate
-import java.time.LocalTime
+import app.nightwindow.domain.toDraft
+
+/** The questions in order, then a summary where every answer can be changed. */
+enum class DiaryStep { BED, FALLING_ASLEEP, AWAKE, MORNING, FEELING, SUMMARY }
 
 private enum class Dialog { DISCARD, DELETE }
 
-/** The form for one night. [previous] only provides starting points for the time pickers. */
+/** Asks about one night, step by step. A night that is already in the diary opens with the summary. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DiaryScreen(
-    date: LocalDate,
+    empty: NightDraft,
     existing: Night?,
-    previous: Night?,
     onSave: (Night) -> Unit,
     onDelete: () -> Unit,
     onClose: () -> Unit,
 ) {
-    var bedTime by rememberSaveable { mutableStateOf(existing?.bedTime) }
-    var sleepless by rememberSaveable { mutableStateOf(existing != null && existing.sleep == null) }
-    var fellAsleep by rememberSaveable { mutableStateOf(existing?.sleep?.fellAsleep) }
-    var awakeMinutes by rememberSaveable { mutableStateOf(existing?.sleep?.awakeMinutes?.toString() ?: "") }
-    var finalWake by rememberSaveable { mutableStateOf(existing?.sleep?.finalWake) }
-    var upTime by rememberSaveable { mutableStateOf(existing?.upTime) }
-    var quality by rememberSaveable { mutableStateOf(existing?.quality) }
-    var sleepiness by rememberSaveable { mutableStateOf(existing?.sleepiness) }
-    var changed by rememberSaveable { mutableStateOf(false) }
+    val initial = existing?.toDraft() ?: empty
+    var draft by rememberSaveable { mutableStateOf(initial) }
+    var step by rememberSaveable { mutableStateOf(if (existing == null) DiaryStep.BED else DiaryStep.SUMMARY) }
+    /** The answers before a correction from the summary, or null if nothing is being corrected. */
+    var beforeCorrection by rememberSaveable { mutableStateOf<NightDraft?>(null) }
+    val correcting = beforeCorrection != null
     var dialog by rememberSaveable { mutableStateOf<Dialog?>(null) }
 
-    /** The entry as typed so far, or null while an answer is missing. */
-    fun currentNight(): Night? {
-        val sleep = if (sleepless) {
-            null
-        } else {
-            Sleep(
-                fellAsleep = fellAsleep ?: return null,
-                finalWake = finalWake ?: return null,
-                awakeMinutes = awakeMinutes.toIntOrNull() ?: return null,
-            )
-        }
-        return Night(
-            date = date,
-            bedTime = bedTime ?: return null,
-            sleep = sleep,
-            upTime = upTime ?: return null,
-            quality = quality ?: return null,
-            sleepiness = sleepiness ?: return null,
-        )
+    val error = draft.findError()
+    val night = draft.toNight()
+    val firstStep = if (existing == null) DiaryStep.BED else DiaryStep.SUMMARY
+
+    fun showSummary() {
+        step = DiaryStep.SUMMARY
+        beforeCorrection = null
     }
 
-    val night = currentNight()
-    val error = night?.findError()
-    val leave = { if (changed) dialog = Dialog.DISCARD else onClose() }
+    fun next() {
+        when {
+            step == DiaryStep.SUMMARY -> night?.let(onSave)
+            // After "I didn't sleep at all" was taken back, this answer is still missing.
+            correcting && step == DiaryStep.FALLING_ASLEEP && !draft.sleepless && draft.awakeMinutes == null ->
+                step = DiaryStep.AWAKE
+            correcting -> showSummary()
+            step == DiaryStep.FALLING_ASLEEP && draft.sleepless -> step = DiaryStep.MORNING
+            else -> step = DiaryStep.entries[step.ordinal + 1]
+        }
+    }
 
-    BackHandler(onBack = leave)
+    fun leave() {
+        if (draft != initial || step != firstStep) dialog = Dialog.DISCARD else onClose()
+    }
+
+    fun back() {
+        when {
+            correcting -> {
+                beforeCorrection?.let { draft = it }
+                showSummary()
+            }
+            step == firstStep -> leave()
+            step == DiaryStep.MORNING && draft.sleepless -> step = DiaryStep.FALLING_ASLEEP
+            else -> step = DiaryStep.entries[step.ordinal - 1]
+        }
+    }
+
+    val canContinue = when (step) {
+        DiaryStep.BED -> true
+        DiaryStep.FALLING_ASLEEP -> draft.sleepless || draft.minutesToFallAsleep != null
+        DiaryStep.AWAKE -> draft.awakeMinutes != null
+        DiaryStep.MORNING -> correcting || error == null
+        DiaryStep.FEELING -> draft.quality != null && draft.sleepiness != null
+        DiaryStep.SUMMARY -> night != null && error == null
+    }
+
+    BackHandler { back() }
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Night to ${date.display()}") },
-                actions = { TextButton(onClick = leave) { Text("Cancel") } },
+                title = { Text("Night to ${draft.date.display()}", style = MaterialTheme.typography.titleMedium) },
+                navigationIcon = {
+                    if (step != firstStep) {
+                        IconButton(onClick = { back() }) {
+                            Icon(painterResource(R.drawable.ic_back), contentDescription = "Back")
+                        }
+                    }
+                },
+                actions = { TextButton(onClick = { leave() }) { Text("Cancel") } },
             )
         },
-    ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Text("The night", style = MaterialTheme.typography.titleLarge)
-            TimeQuestion("When did you go to bed?", bedTime, previous?.bedTime ?: LocalTime.of(23, 0)) {
-                bedTime = it
-                changed = true
-            }
-            SleeplessQuestion(sleepless) {
-                sleepless = it
-                changed = true
-            }
-            if (!sleepless) {
-                TimeQuestion(
-                    "When did you fall asleep, roughly?",
-                    fellAsleep,
-                    bedTime ?: previous?.sleep?.fellAsleep ?: LocalTime.of(23, 30),
-                ) {
-                    fellAsleep = it
-                    changed = true
-                }
-                MinutesQuestion("How many minutes were you awake during the night, in total?", awakeMinutes) {
-                    awakeMinutes = it
-                    changed = true
-                }
-                TimeQuestion(
-                    "When did you wake up for the last time?",
-                    finalWake,
-                    previous?.sleep?.finalWake ?: LocalTime.of(7, 0),
-                ) {
-                    finalWake = it
-                    changed = true
-                }
-            }
-            TimeQuestion(
-                "When did you get up?",
-                upTime,
-                (if (sleepless) null else finalWake) ?: previous?.upTime ?: LocalTime.of(7, 0),
-            ) {
-                upTime = it
-                changed = true
-            }
-            QualityQuestion(quality) {
-                quality = it
-                changed = true
-            }
-
-            Text("The day before", style = MaterialTheme.typography.titleLarge)
-            SleepinessQuestion(sleepiness) {
-                sleepiness = it
-                changed = true
-            }
-
-            if (error != null) {
-                Text(error.message(), color = MaterialTheme.colorScheme.error)
-            } else if (night == null) {
-                Text("Answer all questions to save.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+        bottomBar = {
             Button(
-                onClick = { night?.let(onSave) },
-                enabled = night != null && error == null,
-                modifier = Modifier.fillMaxWidth(),
+                onClick = { next() },
+                enabled = canContinue,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .imePadding()
+                    .padding(16.dp)
+                    .heightIn(min = 56.dp),
             ) {
-                Text("Save")
+                Text(
+                    when {
+                        step == DiaryStep.SUMMARY -> "Save"
+                        correcting -> "Done"
+                        step == DiaryStep.BED -> "It was ${draft.bedTime.display()}"
+                        else -> "Next"
+                    },
+                    style = MaterialTheme.typography.titleMedium,
+                )
             }
-            if (existing != null) {
-                TextButton(onClick = { dialog = Dialog.DELETE }, modifier = Modifier.fillMaxWidth()) {
-                    Text("Delete this night", color = MaterialTheme.colorScheme.error)
+        },
+    ) { padding ->
+        // Each step starts at the top.
+        key(step) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .verticalScroll(rememberScrollState())
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(24.dp),
+            ) {
+                if (step != DiaryStep.SUMMARY && !correcting) StepProgress(step.ordinal + 1, DiaryStep.SUMMARY.ordinal)
+                when (step) {
+                    DiaryStep.BED -> BedStep(draft) { draft = it }
+                    DiaryStep.FALLING_ASLEEP -> FallingAsleepStep(draft) { draft = it }
+                    DiaryStep.AWAKE -> AwakeStep(draft) { draft = it }
+                    DiaryStep.MORNING -> MorningStep(draft) { draft = it }
+                    DiaryStep.FEELING -> FeelingStep(draft) { draft = it }
+                    DiaryStep.SUMMARY -> SummaryStep(draft, showNight = error == null) {
+                        step = it
+                        beforeCorrection = draft
+                    }
+                }
+                if (error != null && (step == DiaryStep.MORNING || step == DiaryStep.SUMMARY)) {
+                    Text(error.message(), color = MaterialTheme.colorScheme.error)
+                }
+                if (step == DiaryStep.SUMMARY && existing != null) {
+                    TextButton(onClick = { dialog = Dialog.DELETE }, modifier = Modifier.fillMaxWidth()) {
+                        Text("Delete this night", color = MaterialTheme.colorScheme.error)
+                    }
                 }
             }
         }
@@ -206,74 +202,4 @@ private fun NightError.message() = when (this) {
         "That would be more than 16 hours in bed. Please check when you went to bed and got up."
     NightError.AWAKE_LONGER_THAN_SLEEP ->
         "The minutes awake are longer than the time between falling asleep and waking up."
-}
-
-@Composable
-private fun SleeplessQuestion(checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .toggleable(checked, role = Role.Checkbox, onValueChange = onChange),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Checkbox(checked, onCheckedChange = null, modifier = Modifier.padding(end = 12.dp))
-        Text("I didn't sleep at all")
-    }
-}
-
-@Composable
-private fun MinutesQuestion(question: String, value: String, onChange: (String) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(question)
-        OutlinedTextField(
-            value = value,
-            onValueChange = { text -> onChange(text.filter { it in '0'..'9' }.take(3)) },
-            label = { Text("Minutes") },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            modifier = Modifier.fillMaxWidth(),
-        )
-    }
-}
-
-@Composable
-private fun QualityQuestion(value: Int?, onChange: (Int) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text("How good was your sleep? 1 is very bad, 5 is very good.")
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            (1..5).forEach { rating ->
-                FilterChip(
-                    selected = value == rating,
-                    onClick = { onChange(rating) },
-                    label = { Text("$rating") },
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun SleepinessQuestion(value: Sleepiness?, onChange: (Sleepiness) -> Unit) {
-    Column(Modifier.selectableGroup()) {
-        Text("How sleepy were you?", Modifier.padding(bottom = 4.dp))
-        Sleepiness.entries.forEach { option ->
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .selectable(value == option, role = Role.RadioButton, onClick = { onChange(option) })
-                    .padding(vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                RadioButton(value == option, onClick = null, modifier = Modifier.padding(end = 12.dp))
-                Text(option.label())
-            }
-        }
-    }
-}
-
-private fun Sleepiness.label() = when (this) {
-    Sleepiness.NONE -> "Not sleepy"
-    Sleepiness.SLIGHT -> "A little sleepy"
-    Sleepiness.STRONG -> "Very sleepy"
-    Sleepiness.DANGEROUS -> "I nodded off, or nearly did, without wanting to"
 }

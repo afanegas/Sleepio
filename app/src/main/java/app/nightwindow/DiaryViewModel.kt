@@ -55,6 +55,9 @@ class DiaryViewModel(private val store: DiaryStore, private val onChanged: (Diar
 
     fun setReminders(settings: ReminderSettings) = update(diary.copy(reminders = settings))
 
+    /** Set when the morning reminder was tapped. */
+    var openDiaryRequested by mutableStateOf(false)
+
     /** Result of the last backup action, shown in Settings. */
     var backupMessage by mutableStateOf<String?>(null)
         private set

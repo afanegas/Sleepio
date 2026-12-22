@@ -46,8 +46,11 @@ private const val MAX_MINUTES_IN_BED = 16 * 60
 private const val MINUTES_PER_DAY = 24 * 60
 
 /** Clock time as minutes after going to bed, so that midnight needs no special handling. */
-private fun Night.afterBedTime(time: LocalTime): Int =
-    Math.floorMod(ChronoUnit.MINUTES.between(bedTime, time).toInt(), MINUTES_PER_DAY)
+private fun Night.afterBedTime(time: LocalTime): Int = minutesBetween(bedTime, time)
+
+/** Minutes from one clock time to the next occurrence of another. */
+fun minutesBetween(from: LocalTime, to: LocalTime): Int =
+    Math.floorMod(ChronoUnit.MINUTES.between(from, to).toInt(), MINUTES_PER_DAY)
 
 /** Returns what is wrong with the entry, or null if it adds up. */
 fun Night.findError(): NightError? {

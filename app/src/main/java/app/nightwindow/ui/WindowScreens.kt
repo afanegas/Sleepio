@@ -69,7 +69,7 @@ fun FirstWindowScreen(stage: Stage.FirstWindowReady, onStart: (LocalTime) -> Uni
                     "This matches your average sleep, rounded to 15 minutes."
                 },
             )
-            TimeQuestion("When do you want to get up every day?", wakeTime, wakeTime) { wakeTime = it }
+            TimeQuestion("When do you want to get up every day?", wakeTime) { wakeTime = it }
             Text("Choose a time that works every day of the week.", style = MaterialTheme.typography.bodySmall)
         }
         if (stage.alreadyTooSleepy) {

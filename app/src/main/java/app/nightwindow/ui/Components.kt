@@ -111,12 +111,10 @@ private fun Stat(label: String, value: String) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TimeQuestion(
     question: String,
-    value: LocalTime?,
-    startAt: LocalTime,
+    value: LocalTime,
     onChange: (LocalTime) -> Unit,
 ) {
     var open by rememberSaveable { mutableStateOf(false) }
@@ -127,27 +125,30 @@ fun TimeQuestion(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(question, Modifier.weight(1f))
-        OutlinedButton(onClick = { open = true }) { Text(value?.display() ?: "Set time") }
+        OutlinedButton(onClick = { open = true }) { Text(value.display()) }
     }
 
     if (open) {
-        val initial = value ?: startAt
-        val state = rememberTimePickerState(initial.hour, initial.minute, is24Hour = true)
-        AlertDialog(
-            onDismissRequest = { open = false },
-            title = { Text(question, style = MaterialTheme.typography.titleMedium) },
-            text = {
-                Column(Modifier.verticalScroll(rememberScrollState())) { TimePicker(state) }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    onChange(LocalTime.of(state.hour, state.minute))
-                    open = false
-                }) { Text("OK") }
-            },
-            dismissButton = { TextButton(onClick = { open = false }) { Text("Cancel") } },
-        )
+        TimeDialog(question, value, onPick = { onChange(it); open = false }, onDismiss = { open = false })
     }
+}
+
+/** The clock dial. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TimeDialog(question: String, initial: LocalTime, onPick: (LocalTime) -> Unit, onDismiss: () -> Unit) {
+    val state = rememberTimePickerState(initial.hour, initial.minute, is24Hour = true)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(question, style = MaterialTheme.typography.titleMedium) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) { TimePicker(state) }
+        },
+        confirmButton = {
+            TextButton(onClick = { onPick(LocalTime.of(state.hour, state.minute)) }) { Text("OK") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
 }
 
 @Composable
