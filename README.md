@@ -1,8 +1,36 @@
-# Sleepio
+# Nightwindow
 
-A small Android app written in Kotlin with Jetpack Compose.
+A private sleep diary for Android, built to support sleep restriction
+(Bettzeitrestriktion), a well-studied treatment for insomnia. Written in Kotlin
+with Jetpack Compose.
 
-Every push to `main` builds a signed APK and publishes it as a
+This is a personal project, not a medical device, and no substitute for medical
+advice.
+
+## What it does
+
+- **Morning diary:** bedtime, time asleep, minutes awake, getting up, sleep
+  quality, naps and daytime sleepiness
+- **Sleep efficiency:** time asleep divided by time in bed, per night and on average
+- **History:** look up, correct or delete any night
+
+Still to come: the weekly sleep window, sleepiness warnings, reminders and backup.
+
+The diary stays on the phone. The app has no internet permission and no account.
+Uninstalling it deletes the diary.
+
+## Method
+
+- Deutsche Gesellschaft für Schlafforschung und Schlafmedizin (DGSM). *S3-Leitlinie Insomnie bei Erwachsenen*, update 2025, AWMF
+  register no. 063-003, table 7.
+- Spielman, A. J., Yang, C.-M., Glovinsky, P. B. (2011). Sleep Restriction
+  Therapy. In *Behavioral Treatments for Sleep Disorders*, chapter 1. Elsevier.
+- Spielman, A. J., Saskin, P., Thorpy, M. J. (1987). Treatment of chronic insomnia
+  by restriction of time in bed. *Sleep*, 10(1), 45–56.
+
+## Releases
+
+Every push to `main` runs the tests, builds a signed APK and publishes it as a
 [GitHub Release](../../releases).
 
 ## One-time setup: the signing key
@@ -17,16 +45,16 @@ Run this once on your own computer (needs a JDK, `openssl` and the
 bash scripts/setup-signing.sh
 ```
 
-It creates `~/sleepio-release.keystore` with a random password and sets the four
+It creates a keystore in your home folder with a random password and sets the four
 secrets. **Back up the keystore and its `.password` file.** If you lose them, you
 have to uninstall the app before you can install a newer version.
 
 ### Without the script
 
 ```bash
-keytool -genkeypair -keystore sleepio-release.keystore -storetype PKCS12 \
-  -alias sleepio -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Sleepio"
-base64 < sleepio-release.keystore | tr -d '\n' > keystore.base64.txt
+keytool -genkeypair -keystore release.keystore -storetype PKCS12 \
+  -alias release -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Nightwindow"
+base64 < release.keystore | tr -d '\n' > keystore.base64.txt
 ```
 
 Then add these under **Settings → Secrets and variables → Actions**:
@@ -35,7 +63,7 @@ Then add these under **Settings → Secrets and variables → Actions**:
 | --- | --- |
 | `SIGNING_KEYSTORE_BASE64` | contents of `keystore.base64.txt` |
 | `SIGNING_KEYSTORE_PASSWORD` | the password you typed |
-| `SIGNING_KEY_ALIAS` | `sleepio` |
+| `SIGNING_KEY_ALIAS` | `release` |
 | `SIGNING_KEY_PASSWORD` | the same password |
 
 Delete `keystore.base64.txt` afterwards.

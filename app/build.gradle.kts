@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
 }
 
 // Signing values come from the environment (GitHub Actions secrets in CI).
@@ -11,7 +12,7 @@ val keystorePath: String? = System.getenv("SIGNING_KEYSTORE_FILE")
 val buildNumber = System.getenv("BUILD_NUMBER")?.toInt() ?: 1
 
 android {
-    namespace = "app.sleepio"
+    namespace = "app.nightwindow"
     compileSdk {
         version = release(37) {
             minorApiLevel = 2
@@ -19,7 +20,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "app.sleepio"
+        applicationId = "app.nightwindow"
         minSdk = 26
         targetSdk = 36
         versionCode = buildNumber
@@ -47,6 +48,12 @@ android {
         compose = true
     }
 
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -57,4 +64,10 @@ dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.activity.compose)
+    implementation(libs.kotlinx.serialization.json)
+
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
 }
