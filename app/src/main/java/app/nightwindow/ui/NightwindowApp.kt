@@ -44,6 +44,7 @@ fun NightwindowApp(viewModel: DiaryViewModel) {
     var tab by rememberSaveable { mutableStateOf(Tab.TODAY) }
     var editing by rememberSaveable { mutableStateOf<LocalDate?>(null) }
     var detail by rememberSaveable { mutableStateOf<Detail?>(null) }
+    var history by rememberSaveable { mutableStateOf(HistoryPosition()) }
     val closeDetail = { detail = null }
 
     // The morning reminder leads straight to the first question.
@@ -129,7 +130,13 @@ fun NightwindowApp(viewModel: DiaryViewModel) {
                     onOpenDetail = { detail = it },
                     onWindow = viewModel::decideWindow,
                 )
-                Tab.HISTORY -> HistoryScreen(nights, today, onOpen = { editing = it })
+                Tab.HISTORY -> HistoryScreen(
+                    diary = diary,
+                    today = today,
+                    position = history,
+                    onMove = { history = it },
+                    onOpenNight = { editing = it },
+                )
                 Tab.SETTINGS -> SettingsScreen(
                     viewModel = viewModel,
                     window = stage as? Stage.InWindow,

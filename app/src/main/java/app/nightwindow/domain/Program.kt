@@ -46,6 +46,15 @@ data class Program(
     @Serializable(LocalTimeSerializer::class) val wakeTime: LocalTime? = null,
     /** Oldest first. The last one is in force. */
     val decisions: List<WindowDecision> = emptyList(),
+    /** Only for the history. Oldest first. */
+    val earlierWakeTimes: List<EarlierWakeTime> = emptyList(),
+)
+
+/** A wake time that applied up to and including the night that ended on [lastNight]. */
+@Serializable
+data class EarlierWakeTime(
+    @Serializable(LocalDateSerializer::class) val lastNight: LocalDate,
+    @Serializable(LocalTimeSerializer::class) val time: LocalTime,
 )
 
 /** A window that applies from the evening of [date]. No [minutes] means it was stopped. */

@@ -2,8 +2,12 @@ package app.nightwindow
 
 import android.app.Application
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -153,5 +157,30 @@ class WindowFlowTest {
         scrollAndClick("Morning: fill in the diary")
         scrollAndClick("Evening: 30 minutes before your bedtime")
         assertEquals(ReminderSettings(morningTime = LocalTime.of(7, 0), bedtime = true), store.load().reminders)
+    }
+
+    @Test fun `history goes from months to a single night`() {
+        val up = LocalTime.of(6, 30)
+        fun night(daysAgo: Long, awake: Int) =
+            Night(today.minusDays(daysAgo), LocalTime.of(22, 30), Sleep(LocalTime.of(22, 30), up, awake), up, 3, Sleepiness.NONE)
+        open(Diary((0L..6L).map { night(it, 48) } + (7L..13L).map { night(it, 96) } + night(30, 144)))
+        compose.onNodeWithText("History").performClick()
+        compose.onNodeWithText("10 points higher than the week before").assertExists()
+        compose.onNodeWithText("+48 min").assertExists()
+
+        compose.onNodeWithText("4 months").performClick()
+        compose.onNodeWithText("Your nights, average per week").assertExists()
+        compose.onNodeWithText("70%").performScrollTo().performClick() // the month before
+        compose.onNodeWithText("Month").assertIsSelected()
+        compose.onNodeWithText("Average of 1 night").assertExists()
+        compose.onAllNodesWithText("70%").onLast().performScrollTo().performClick()
+        compose.onNodeWithText("Week").assertIsSelected()
+        scrollAndClick("5 h 36 min asleep, 22:30 to 06:30")
+        compose.onNodeWithText("Is this right?").assertExists()
+
+        // Closing the night leads back to the same week.
+        compose.onNodeWithText("Cancel").performClick()
+        compose.onNodeWithText("Week").assertIsSelected()
+        compose.onNodeWithContentDescription("Later").assertIsEnabled()
     }
 }

@@ -17,7 +17,8 @@ advice.
   that you accept or decline
 - **Protection:** a warning and a longer window when you are too sleepy, advice to see
   a doctor when progress stalls, and a clear end once you feel good
-- **History:** a chart of the last 4 weeks; look up, correct or delete any night
+- **History:** charts and averages for a week, a month or 4 months, compared with the time
+  before; look up, correct or delete any night
 - **Reminders:** in the morning if the diary is empty, and 30 minutes before bedtime
 - **Backup:** save the diary to a file and restore it
 
