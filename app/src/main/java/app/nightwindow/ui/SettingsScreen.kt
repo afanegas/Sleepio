@@ -17,6 +17,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import app.nightwindow.domain.Review
 import app.nightwindow.domain.Stage
 import java.time.LocalTime
 
@@ -25,6 +26,7 @@ fun SettingsScreen(
     window: Stage.InWindow?,
     safeToStart: Boolean?,
     onWakeTime: (LocalTime) -> Unit,
+    onResume: (minutes: Int) -> Unit,
     onStop: () -> Unit,
     onSafetyCheck: () -> Unit,
 ) {
@@ -45,6 +47,11 @@ fun SettingsScreen(
                 WindowTimes(window.bedTime, window.wakeTime, window.minutes)
                 TimeQuestion("Wake time", window.wakeTime, window.wakeTime, onWakeTime)
                 Text("Your bedtime moves with it. The length stays the same.", style = MaterialTheme.typography.bodySmall)
+                if (window.review is Review.Finished) {
+                    OutlinedButton(onClick = { onResume(window.minutes) }, modifier = Modifier.fillMaxWidth()) {
+                        Text("Start weekly reviews again")
+                    }
+                }
                 OutlinedButton(onClick = { confirmStop = true }, modifier = Modifier.fillMaxWidth()) {
                     Text("Stop the sleep window")
                 }

@@ -22,8 +22,10 @@ import app.nightwindow.domain.LENGTHEN_FROM_EFFICIENCY
 import app.nightwindow.domain.MIN_REVIEW_NIGHTS
 import app.nightwindow.domain.Night
 import app.nightwindow.domain.Review
+import app.nightwindow.domain.Sleepiness
 import app.nightwindow.domain.Stage
 import app.nightwindow.domain.averageStats
+import app.nightwindow.domain.bedTimeFor
 import app.nightwindow.domain.stats
 import java.time.LocalDate
 
@@ -34,6 +36,7 @@ fun TodayScreen(
     today: LocalDate,
     onOpenNight: (LocalDate) -> Unit,
     onOpenDetail: (Detail) -> Unit,
+    onWindow: (minutes: Int) -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -45,11 +48,16 @@ fun TodayScreen(
         Text(today.display(), style = MaterialTheme.typography.headlineMedium)
 
         val lastNight = diary.nights.find { it.date == today }
+        SleepinessCard(
+            noddedOff = lastNight?.sleepiness == Sleepiness.DANGEROUS,
+            window = stage as? Stage.InWindow,
+            onWindow = onWindow,
+        )
         if (lastNight == null) {
             LastNightCard(null, onOpen = { onOpenNight(today) })
-            StageCard(stage, onOpenDetail)
+            StageCard(stage, onOpenDetail, onWindow)
         } else {
-            StageCard(stage, onOpenDetail)
+            StageCard(stage, onOpenDetail, onWindow)
             LastNightCard(lastNight, onOpen = { onOpenNight(today) })
         }
         if (stage is Stage.Baseline && diary.program.safeToStart == null) {
@@ -74,8 +82,38 @@ private fun LastNightCard(night: Night?, onOpen: () -> Unit) {
     }
 }
 
+/** Shown after nodding off, and while the window makes the person too sleepy. */
 @Composable
-private fun StageCard(stage: Stage, onOpenDetail: (Detail) -> Unit) = when (stage) {
+private fun SleepinessCard(noddedOff: Boolean, window: Stage.InWindow?, onWindow: (Int) -> Unit) {
+    val tooSleepy = window != null && window.tooSleepy
+    if (!noddedOff && !tooSleepy) return
+
+    InfoCard {
+        Text(
+            if (noddedOff) "Take care today" else "You have been very sleepy",
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.error,
+        )
+        Text(
+            if (noddedOff) {
+                "You nodded off yesterday, or nearly did. Don't drive or do anything dangerous until you feel alert again."
+            } else {
+                "Don't drive or do anything dangerous while you are sleepy."
+            },
+        )
+        // When a review is ready, it makes the same offer.
+        if (window != null && tooSleepy && window.review !is Review.Ready && window.relievedMinutes > window.minutes) {
+            Text("More time in bed can help. Your bedtime would be ${bedTimeFor(window.wakeTime, window.relievedMinutes).display()}.")
+            Button(onClick = { onWindow(window.relievedMinutes) }, modifier = Modifier.fillMaxWidth()) {
+                Text("Make my window ${window.relievedMinutes - window.minutes} minutes longer")
+            }
+        }
+        Text("If this keeps happening, please talk to a doctor.")
+    }
+}
+
+@Composable
+private fun StageCard(stage: Stage, onOpenDetail: (Detail) -> Unit, onWindow: (Int) -> Unit) = when (stage) {
     Stage.DiaryOnly -> InfoCard {
         Text("Diary only", style = MaterialTheme.typography.titleLarge)
         Text(
@@ -111,11 +149,15 @@ private fun StageCard(stage: Stage, onOpenDetail: (Detail) -> Unit) = when (stag
         }
     }
 
-    is Stage.InWindow -> WindowCard(stage, onReview = { onOpenDetail(Detail.REVIEW) })
+    is Stage.InWindow -> WindowCard(
+        stage,
+        onReview = { onOpenDetail(Detail.REVIEW) },
+        onResume = { onWindow(stage.minutes) },
+    )
 }
 
 @Composable
-private fun WindowCard(stage: Stage.InWindow, onReview: () -> Unit) {
+private fun WindowCard(stage: Stage.InWindow, onReview: () -> Unit, onResume: () -> Unit) {
     InfoCard {
         Text("Tonight", style = MaterialTheme.typography.titleLarge)
         WindowTimes(stage.bedTime, stage.wakeTime, stage.minutes)
@@ -128,6 +170,12 @@ private fun WindowCard(stage: Stage.InWindow, onReview: () -> Unit) {
             )
             is Review.Ready -> Button(onClick = onReview, modifier = Modifier.fillMaxWidth()) {
                 Text("Open weekly review")
+            }
+            is Review.Finished -> if (review.sleepGotWorse) {
+                Text("Your sleep has been less solid in the last 7 days. Weekly reviews can help again.")
+                Button(onClick = onResume, modifier = Modifier.fillMaxWidth()) { Text("Start reviews again") }
+            } else {
+                Text("You have found your window. Keep these times, also at weekends.")
             }
         }
     }

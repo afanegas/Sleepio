@@ -24,6 +24,13 @@ const val LENGTHEN_FROM_EFFICIENCY = 85
 const val SHORTEN_BELOW_EFFICIENCY = 80
 private const val STEP = 15
 
+/** Spielman et al. allow 30 minutes more to relieve severe sleepiness quickly. */
+private const val SLEEPINESS_STEP = 30
+/** This limit is this app's own choice. Nodding off counts on its own. */
+private const val MAX_VERY_SLEEPY_DAYS = 2
+private const val STUCK_AFTER_DAYS = 21L
+private const val FINISH_AFTER_DAYS = 14L
+
 /** Everything the app stores. */
 @Serializable
 data class Diary(
@@ -45,6 +52,8 @@ data class Program(
 data class WindowDecision(
     @Serializable(LocalDateSerializer::class) val date: LocalDate,
     val minutes: Int?,
+    /** The person feels good and keeps this window without further weekly changes. */
+    val finished: Boolean = false,
 )
 
 /** Where the person is in the programme on a given day. */
@@ -58,9 +67,19 @@ sealed interface Stage {
         val average: SleepStats,
         val minutes: Int,
         val suggestedWakeTime: LocalTime,
+        /** Severe sleepiness before any restriction can have another cause. */
+        val alreadyTooSleepy: Boolean,
     ) : Stage
-    data class InWindow(val minutes: Int, val wakeTime: LocalTime, val review: Review) : Stage {
+    data class InWindow(
+        val minutes: Int,
+        val wakeTime: LocalTime,
+        val review: Review,
+        /** Too sleepy during the day since the last decision. */
+        val tooSleepy: Boolean,
+    ) : Stage {
         val bedTime: LocalTime get() = bedTimeFor(wakeTime, minutes)
+        /** The window to offer against severe sleepiness. */
+        val relievedMinutes: Int get() = relievedWindow(minutes)
     }
 }
 
@@ -69,7 +88,17 @@ sealed interface Review {
     /** Due, but last night has not been filled in. */
     data object NeedsLastNight : Review
     data class NeedsMoreNights(val recorded: Int) : Review
-    data class Ready(val average: SleepStats, val recorded: Int, val suggestedMinutes: Int) : Review
+    data class Ready(
+        val average: SleepStats,
+        val recorded: Int,
+        val suggestedMinutes: Int,
+        /** Several weeks in the shortest window without solid sleep. */
+        val stuck: Boolean,
+        /** Sleep and days are good enough to keep the window for good. */
+        val canFinish: Boolean,
+    ) : Review
+    /** No more reviews. [sleepGotWorse] suggests starting them again. */
+    data class Finished(val sleepGotWorse: Boolean) : Review
 }
 
 fun bedTimeFor(wakeTime: LocalTime, windowMinutes: Int): LocalTime =
@@ -80,7 +109,13 @@ fun Diary.stageOn(today: LocalDate): Stage {
 
     val current = program.decisions.lastOrNull()
     if (current?.minutes != null && program.wakeTime != null) {
-        return Stage.InWindow(current.minutes, program.wakeTime, review(current.date, current.minutes, today))
+        val tooSleepy = isTooSleepySince(current.date, today)
+        val review = if (current.finished) {
+            finishedReview(current.date, today)
+        } else {
+            review(current.date, current.minutes, tooSleepy, today)
+        }
+        return Stage.InWindow(current.minutes, program.wakeTime, review, tooSleepy)
     }
 
     val baseline = nightsInLast(BASELINE_DAYS, today).sortedByDescending { it.date }.take(BASELINE_NIGHTS)
@@ -89,18 +124,52 @@ fun Diary.stageOn(today: LocalDate): Stage {
 
     val average = checkNotNull(baseline.averageStats())
     if (average.efficiency >= LENGTHEN_FROM_EFFICIENCY) return Stage.NoWindowNeeded(average)
-    return Stage.FirstWindowReady(average, firstWindow(average), usualWakeTime(baseline))
+    return Stage.FirstWindowReady(average, firstWindow(average), usualWakeTime(baseline), baseline.areTooSleepy())
 }
 
-private fun Diary.review(decided: LocalDate, minutes: Int, today: LocalDate): Review {
+private fun Diary.review(decided: LocalDate, minutes: Int, tooSleepy: Boolean, today: LocalDate): Review {
     val due = decided.plusDays(REVIEW_DAYS)
     if (today < due) return Review.NotYet(due)
     val nights = nightsInLast(REVIEW_DAYS, today)
     if (nights.none { it.date == today }) return Review.NeedsLastNight
     if (nights.size < MIN_REVIEW_NIGHTS) return Review.NeedsMoreNights(nights.size)
     val average = checkNotNull(nights.averageStats())
-    return Review.Ready(average, nights.size, nextWindow(minutes, average.efficiency))
+    val run = currentRun()
+    val shortestSince = run.takeLastWhile { it.minutes == MIN_WINDOW }.firstOrNull()?.date
+    return Review.Ready(
+        average = average,
+        recorded = nights.size,
+        suggestedMinutes = if (tooSleepy) relievedWindow(minutes) else nextWindow(minutes, average.efficiency),
+        stuck = average.efficiency < LENGTHEN_FROM_EFFICIENCY &&
+            shortestSince != null && shortestSince <= today.minusDays(STUCK_AFTER_DAYS),
+        canFinish = average.efficiency >= SHORTEN_BELOW_EFFICIENCY &&
+            nights.none { it.sleepiness >= Sleepiness.STRONG } &&
+            run.first().date <= today.minusDays(FINISH_AFTER_DAYS),
+    )
 }
+
+private fun Diary.finishedReview(decided: LocalDate, today: LocalDate): Review {
+    val nights = nightsInLast(REVIEW_DAYS, today).filter { it.date > decided }
+    val average = nights.averageStats()
+    return Review.Finished(
+        sleepGotWorse = nights.size >= MIN_REVIEW_NIGHTS && average != null &&
+            average.efficiency < SHORTEN_BELOW_EFFICIENCY,
+    )
+}
+
+/** The decisions since the window was started, or started again after a stop. */
+private fun Diary.currentRun(): List<WindowDecision> = program.decisions.takeLastWhile { it.minutes != null }
+
+/**
+ * An entry describes the day before its night, so the first entry that can show an effect of a
+ * decision is the one two mornings later.
+ */
+private fun Diary.isTooSleepySince(decided: LocalDate, today: LocalDate): Boolean =
+    nightsInLast(REVIEW_DAYS, today).filter { it.date > decided.plusDays(1) }.areTooSleepy()
+
+private fun List<Night>.areTooSleepy(): Boolean =
+    any { it.sleepiness == Sleepiness.DANGEROUS } ||
+        count { it.sleepiness == Sleepiness.STRONG } > MAX_VERY_SLEEPY_DAYS
 
 private fun Diary.nightsInLast(days: Long, today: LocalDate): List<Night> =
     nights.filter { it.date > today.minusDays(days) && it.date <= today }
@@ -114,6 +183,8 @@ fun nextWindow(minutes: Int, efficiency: Int): Int = when {
     efficiency < SHORTEN_BELOW_EFFICIENCY -> minutes - STEP
     else -> minutes
 }.coerceIn(MIN_WINDOW, MAX_WINDOW)
+
+private fun relievedWindow(minutes: Int): Int = (minutes + SLEEPINESS_STEP).coerceAtMost(MAX_WINDOW)
 
 /** When the person usually gets up on workdays, or on any day if no workday was recorded. */
 private fun usualWakeTime(nights: List<Night>): LocalTime {

@@ -40,9 +40,9 @@ class WindowFlowTest {
     private val store = DiaryStore(File(ApplicationProvider.getApplicationContext<Application>().filesDir, "diary.json"))
 
     /** Seven nights, up at 06:30. */
-    private fun week(bed: LocalTime, awake: Int) = (0L..6L).map {
+    private fun week(bed: LocalTime, awake: Int, sleepiness: Sleepiness = Sleepiness.NONE) = (0L..6L).map {
         val up = LocalTime.of(6, 30)
-        Night(today.minusDays(it), bed, Sleep(bed, up, awake), up, 3, 0, Sleepiness.NONE)
+        Night(today.minusDays(it), bed, Sleep(bed, up, awake), up, 3, 0, sleepiness)
     }
 
     private fun open(diary: Diary) {
@@ -98,5 +98,28 @@ class WindowFlowTest {
         compose.onNodeWithText("Today").performClick()
         compose.onNodeWithText("Tonight").assertDoesNotExist()
         assertEquals(WindowDecision(today, null), store.load().program.decisions.last())
+    }
+
+    @Test fun `nodding off brings a warning and a longer window`() {
+        val program = Program(true, LocalTime.of(6, 30), listOf(WindowDecision(today.minusDays(4), 375)))
+        open(Diary(week(LocalTime.of(0, 15), awake = 45, Sleepiness.DANGEROUS), program))
+        scrollAndClick("Make my window 30 minutes longer")
+        assertEquals(WindowDecision(today, 405), store.load().program.decisions.last())
+        compose.onNodeWithText("23:45").assertExists()
+        compose.onNodeWithText("Take care today").assertExists() // The warning stays for today.
+        compose.onNodeWithText("Make my window 30 minutes longer").assertDoesNotExist()
+    }
+
+    @Test fun `finish and start reviews again`() {
+        val decisions = listOf(WindowDecision(today.minusDays(14), 360), WindowDecision(today.minusDays(7), 375))
+        open(Diary(week(LocalTime.of(0, 15), awake = 45), Program(true, LocalTime.of(6, 30), decisions)))
+        scrollAndClick("Open weekly review")
+        scrollAndClick("Finish with this window")
+        compose.onNodeWithText("You have found your window", substring = true).assertExists()
+        assertEquals(WindowDecision(today, 375, finished = true), store.load().program.decisions.last())
+
+        compose.onNodeWithText("Settings").performClick()
+        scrollAndClick("Start weekly reviews again")
+        assertEquals(WindowDecision(today, 375), store.load().program.decisions.last())
     }
 }

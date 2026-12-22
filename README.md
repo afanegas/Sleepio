@@ -15,9 +15,11 @@ advice.
 - **Safety check:** no sleep window if a condition makes sleep restriction risky
 - **Sleep window:** a first window after 7 baseline nights, then a weekly suggestion
   that you accept or decline
+- **Protection:** a warning and a longer window when you are too sleepy, advice to see
+  a doctor when progress stalls, and a clear end once you feel good
 - **History:** look up, correct or delete any night
 
-Still to come: sleepiness warnings, reminders and backup.
+Still to come: reminders, a chart and backup.
 
 The diary stays on the phone. The app has no internet permission and no account.
 Uninstalling it deletes the diary.
@@ -32,9 +34,14 @@ Uninstalling it deletes the diary.
 | Review | every 7 days, with at least 5 recorded nights |
 | 15 minutes longer | from 85% average efficiency |
 | 15 minutes shorter | below 80% average efficiency |
+| 30 minutes longer | after nodding off once, or 3 very sleepy days in a week |
+| Advice to see a doctor | 3 weeks in the shortest window with less than 85% |
+| Finish | after 2 weeks or more, with at least 80% and no very sleepy days in the last week |
 
 If the baseline efficiency is already 85% or more, no window is suggested. The values
-are the cautious end of the ranges in these sources:
+are the cautious end of the ranges in these sources. The limits for sleepiness, seeing a
+doctor and finishing are this app's own choices, because the sources leave them to a
+therapist.
 
 - Deutsche Gesellschaft für Schlafforschung und Schlafmedizin (DGSM). *S3-Leitlinie Insomnie bei Erwachsenen*, update 2025, AWMF
   register no. 063-003, table 7.
