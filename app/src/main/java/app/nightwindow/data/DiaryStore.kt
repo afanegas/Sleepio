@@ -1,33 +1,29 @@
 package app.nightwindow.data
 
 import android.util.AtomicFile
-import app.nightwindow.domain.Night
+import app.nightwindow.domain.Diary
 import java.io.File
 import java.io.IOException
 import java.time.DateTimeException
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 /** Keeps the diary in one JSON file in the app's private storage. */
-class NightStore(private val file: File) {
-
-    @Serializable
-    private data class Diary(val nights: List<Night>)
+class DiaryStore(private val file: File) {
 
     private val json = Json {
         prettyPrint = true
         ignoreUnknownKeys = true
     }
 
-    fun load(): List<Night> {
+    fun load(): Diary {
         val atomicFile = AtomicFile(file)
         val text = try {
             atomicFile.readFully().decodeToString()
         } catch (_: IOException) {
-            return emptyList() // Nothing saved yet.
+            return Diary() // Nothing saved yet.
         }
         return try {
-            json.decodeFromString<Diary>(text).nights
+            json.decodeFromString<Diary>(text)
         } catch (_: IllegalArgumentException) {
             keepUnreadableFile()
         } catch (_: DateTimeException) {
@@ -36,14 +32,14 @@ class NightStore(private val file: File) {
     }
 
     /** Copies the unreadable file, so that the next save does not destroy it. */
-    private fun keepUnreadableFile(): List<Night> {
+    private fun keepUnreadableFile(): Diary {
         file.copyTo(File(file.path + ".unreadable-" + System.currentTimeMillis()))
-        return emptyList()
+        return Diary()
     }
 
     /** Writes everything or, if that fails, leaves the previous file untouched. */
-    fun save(nights: List<Night>) {
-        val bytes = json.encodeToString(Diary(nights)).encodeToByteArray()
+    fun save(diary: Diary) {
+        val bytes = json.encodeToString(diary).encodeToByteArray()
         val atomicFile = AtomicFile(file)
         val stream = atomicFile.startWrite()
         try {

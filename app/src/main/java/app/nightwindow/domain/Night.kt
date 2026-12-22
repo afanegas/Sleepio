@@ -89,6 +89,3 @@ fun List<Night>.averageStats(): SleepStats? {
 /** Before 03:00 the night is not over yet, so the diary still belongs to the previous day. */
 fun diaryDate(now: LocalDateTime): LocalDate =
     if (now.hour < 3) now.toLocalDate().minusDays(1) else now.toLocalDate()
-
-/** Number of diary nights needed before the first sleep window (S3 guideline, table 7). */
-const val BASELINE_NIGHTS = 7

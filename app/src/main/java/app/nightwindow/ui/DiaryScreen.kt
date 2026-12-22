@@ -14,21 +14,17 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TimePicker
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -218,45 +214,6 @@ private fun NightError.message() = when (this) {
         "The minutes awake are longer than the time between falling asleep and waking up."
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun TimeQuestion(
-    question: String,
-    value: LocalTime?,
-    startAt: LocalTime,
-    onChange: (LocalTime) -> Unit,
-) {
-    var open by rememberSaveable { mutableStateOf(false) }
-
-    Row(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(question, Modifier.weight(1f))
-        OutlinedButton(onClick = { open = true }) { Text(value?.display() ?: "Set time") }
-    }
-
-    if (open) {
-        val initial = value ?: startAt
-        val state = rememberTimePickerState(initial.hour, initial.minute, is24Hour = true)
-        AlertDialog(
-            onDismissRequest = { open = false },
-            title = { Text(question, style = MaterialTheme.typography.titleMedium) },
-            text = {
-                Column(Modifier.verticalScroll(rememberScrollState())) { TimePicker(state) }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    onChange(LocalTime.of(state.hour, state.minute))
-                    open = false
-                }) { Text("OK") }
-            },
-            dismissButton = { TextButton(onClick = { open = false }) { Text("Cancel") } },
-        )
-    }
-}
-
 @Composable
 private fun SleeplessQuestion(checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(
@@ -325,20 +282,4 @@ private fun Sleepiness.label() = when (this) {
     Sleepiness.SLIGHT -> "A little sleepy"
     Sleepiness.STRONG -> "Very sleepy"
     Sleepiness.DANGEROUS -> "I nodded off, or nearly did, without wanting to"
-}
-
-@Composable
-private fun ConfirmDialog(
-    question: String,
-    confirm: String,
-    dismiss: String,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        text = { Text(question) },
-        confirmButton = { TextButton(onClick = onConfirm) { Text(confirm) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(dismiss) } },
-    )
 }
