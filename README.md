@@ -23,8 +23,11 @@ advice.
 - **Backup:** save the diary to a file and restore it
 
 The diary stays on the phone. The app has no internet permission and no account.
-Uninstalling
-it deletes the diary, so save a backup first.
+Uninstalling it deletes the diary, so save a backup first.
+
+To update, open **Settings > About Nightwindow > See the newest version**. This opens the
+release page in the browser. If its version is higher than yours, download the APK and
+open it.
 
 ## Method
 

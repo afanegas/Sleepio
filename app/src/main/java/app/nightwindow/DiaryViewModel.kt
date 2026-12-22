@@ -68,9 +68,11 @@ class DiaryViewModel(private val store: DiaryStore, private val onChanged: (Diar
         private set
 
     fun saveBackup(open: () -> OutputStream?) {
-        val bytes = DiaryStore.encode(diary)
+        val date = today
+        val bytes = DiaryStore.encode(diary.copy(lastBackup = date))
         viewModelScope.launch {
             val saved = tryFile { open()?.use { it.write(bytes) } } != null
+            if (saved) update(diary.copy(lastBackup = date))
             backupMessage = if (saved) "Backup saved." else "The backup could not be saved. Please try another place."
         }
     }

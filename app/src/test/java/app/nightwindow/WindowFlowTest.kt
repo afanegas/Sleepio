@@ -4,6 +4,9 @@ import android.app.Application
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
@@ -11,6 +14,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextReplacement
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -23,6 +27,7 @@ import app.nightwindow.domain.Sleep
 import app.nightwindow.domain.Sleepiness
 import app.nightwindow.domain.WindowDecision
 import app.nightwindow.domain.diaryDate
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -32,6 +37,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -100,6 +106,7 @@ class WindowFlowTest {
         assertEquals(WindowDecision(today, 390), store.load().program.decisions.last())
 
         compose.onNodeWithText("Settings").performClick()
+        scrollAndClick("Your window")
         scrollAndClick("Stop the sleep window")
         compose.onNodeWithText("Stop").performClick()
         compose.onNodeWithText("Today").performClick()
@@ -126,6 +133,7 @@ class WindowFlowTest {
         assertEquals(WindowDecision(today, 375, finished = true), store.load().program.decisions.last())
 
         compose.onNodeWithText("Settings").performClick()
+        scrollAndClick("Your window")
         scrollAndClick("Start weekly reviews again")
         assertEquals(WindowDecision(today, 375), store.load().program.decisions.last())
     }
@@ -154,9 +162,70 @@ class WindowFlowTest {
     @Test fun `switching reminders on`() {
         open(Diary(program = Program(true, LocalTime.of(6, 30), listOf(WindowDecision(today, 375)))))
         compose.onNodeWithText("Settings").performClick()
-        scrollAndClick("Morning: fill in the diary")
-        scrollAndClick("Evening: 30 minutes before your bedtime")
+        compose.onNodeWithContentDescription("Fill in the diary").performClick()
+        scrollAndClick("Time to wind down")
         assertEquals(ReminderSettings(morningTime = LocalTime.of(7, 0), bedtime = true), store.load().reminders)
+        compose.onNodeWithText("At 23:45, 30 min before bed").assertExists()
+
+        scrollAndClick("Fill in the diary")
+        compose.onNodeWithContentDescription("Diary reminder: 15 minutes later").performClick()
+        compose.onNodeWithText("Save").performClick()
+        compose.onNodeWithText("At 07:15, if it is still empty").assertExists()
+        compose.onNodeWithContentDescription("Fill in the diary").performClick()
+        assertEquals(ReminderSettings(morningTime = null, bedtime = true), store.load().reminders)
+    }
+
+    @Test fun `the wake time can be changed in steps or typed`() {
+        open(Diary(program = Program(true, LocalTime.of(6, 30), listOf(WindowDecision(today, 375)))))
+        compose.onNodeWithText("Settings").performClick()
+        scrollAndClick("Wake time")
+        compose.onNodeWithContentDescription("Wake time: 5 minutes earlier").performClick()
+        compose.onNodeWithText("Your bedtime moves from 00:15 to 00:10. The length stays 6 h 15 min.").assertExists()
+        assertEquals(LocalTime.of(6, 30), store.load().program.wakeTime)
+
+        compose.onNode(hasText("06:25") and hasClickAction()).performClick()
+        compose.waitForIdle()
+        // The blinking cursor of the fields never comes to rest, so the clock is moved by hand.
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithText("Type the time").performClick()
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.onAllNodes(hasSetTextAction())[0].performTextReplacement("07")
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.onNodeWithText("OK").performClick()
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.mainClock.autoAdvance = true
+        compose.onNodeWithText("Your bedtime moves from 00:15 to 01:10.", substring = true).assertExists()
+        compose.onNodeWithText("Save").performClick()
+        compose.waitForIdle()
+        assertEquals(LocalTime.of(7, 25), store.load().program.wakeTime)
+    }
+
+    @Test fun `about shows the version and opens the releases in the browser`() {
+        open(Diary())
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val version = app.packageManager.getPackageInfo(app.packageName, 0).versionName
+        compose.onNodeWithText("Settings").performClick()
+        scrollAndClick("About Nightwindow")
+        compose.onNodeWithText("Version $version").assertExists()
+        shadowOf(app).clearNextStartedActivities()
+        scrollAndClick("See the newest version")
+        assertEquals("https://github.com/afanegas/nightwindow/releases/latest", shadowOf(app).nextStartedActivity.dataString)
+        scrollAndClick("Code and all versions")
+        assertEquals("https://github.com/afanegas/nightwindow", shadowOf(app).nextStartedActivity.dataString)
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.onNodeWithText("Reminders").assertExists()
+    }
+
+    @Test fun `saving a backup remembers the date`() {
+        val diary = Diary(week(LocalTime.of(22, 30), awake = 105))
+        open(diary)
+        compose.onNodeWithText("Settings").performClick()
+        compose.onNodeWithText("Keep a copy outside this phone").assertExists()
+        val file = ByteArrayOutputStream()
+        scenario.onActivity { ViewModelProvider(it)[DiaryViewModel::class.java].saveBackup { file } }
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("Last saved today").fetchSemanticsNodes().isNotEmpty() }
+        assertEquals(diary.copy(lastBackup = today), store.load())
+        assertEquals(diary.copy(lastBackup = today), DiaryStore.decodeBackup(file.toByteArray()))
     }
 
     @Test fun `history goes from months to a single night`() {

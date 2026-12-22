@@ -45,6 +45,7 @@ fun NightwindowApp(viewModel: DiaryViewModel) {
     var editing by rememberSaveable { mutableStateOf<LocalDate?>(null) }
     var detail by rememberSaveable { mutableStateOf<Detail?>(null) }
     var history by rememberSaveable { mutableStateOf(HistoryPosition()) }
+    var settingsPage by rememberSaveable { mutableStateOf<SettingsPage?>(null) }
     val closeDetail = { detail = null }
 
     // The morning reminder leads straight to the first question.
@@ -112,7 +113,7 @@ fun NightwindowApp(viewModel: DiaryViewModel) {
                 Tab.entries.forEach { item ->
                     NavigationBarItem(
                         selected = tab == item,
-                        onClick = { tab = item },
+                        onClick = { tab = item; settingsPage = null },
                         icon = { Icon(painterResource(item.icon), contentDescription = null) },
                         label = { Text(item.label) },
                     )
@@ -139,7 +140,9 @@ fun NightwindowApp(viewModel: DiaryViewModel) {
                 )
                 Tab.SETTINGS -> SettingsScreen(
                     viewModel = viewModel,
-                    window = stage as? Stage.InWindow,
+                    stage = stage,
+                    page = settingsPage,
+                    onOpen = { settingsPage = it },
                     onSafetyCheck = { detail = Detail.SAFETY_CHECK },
                 )
             }
