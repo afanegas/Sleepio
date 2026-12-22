@@ -34,8 +34,8 @@ class DiaryFlowTest {
         click("OK")
     }
 
-    private fun typeMinutes(index: Int, minutes: String) =
-        compose.onAllNodesWithText("Minutes")[index].performScrollTo().performTextReplacement(minutes)
+    private fun typeMinutes(minutes: String) =
+        compose.onNodeWithText("Minutes").performScrollTo().performTextReplacement(minutes)
 
     @Test fun `fill in, edit and delete a night`() {
         compose.onNodeWithText("Baseline: 0 of 7 nights").assertIsDisplayed()
@@ -43,8 +43,7 @@ class DiaryFlowTest {
         compose.onNodeWithText("Save").performScrollTo().assertIsNotEnabled()
 
         repeat(4) { acceptNextTime() } // 23:00, 23:00, 07:00, 07:00
-        typeMinutes(0, "30")
-        typeMinutes(1, "0")
+        typeMinutes("30")
         scrollAndClick("4")
         scrollAndClick("A little sleepy")
         compose.onNodeWithText("Save").performScrollTo().assertIsEnabled()
@@ -57,7 +56,7 @@ class DiaryFlowTest {
         compose.onNodeWithText("94%").assertIsDisplayed()
         compose.onNodeWithText("7 h 30 min asleep, 23:00 to 07:00").performClick()
 
-        typeMinutes(0, "600")
+        typeMinutes("600")
         compose.onNodeWithText("The minutes awake are longer", substring = true).assertExists()
         compose.onNodeWithText("Save").performScrollTo().assertIsNotEnabled()
 

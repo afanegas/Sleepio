@@ -24,7 +24,7 @@ class ProgramTest {
     /** In bed for [inBed] minutes until [up], and asleep for [asleep] of them. */
     private fun night(daysAgo: Long, asleep: Int, inBed: Int, up: LocalTime = LocalTime.of(7, 0)): Night {
         val bed = up.minusMinutes(inBed.toLong())
-        return Night(today.minusDays(daysAgo), bed, Sleep(bed, up, inBed - asleep), up, 3, 0, Sleepiness.NONE)
+        return Night(today.minusDays(daysAgo), bed, Sleep(bed, up, inBed - asleep), up, 3, Sleepiness.NONE)
     }
 
     private fun week(asleep: Int, inBed: Int) = (0L..6L).map { night(it, asleep, inBed) }

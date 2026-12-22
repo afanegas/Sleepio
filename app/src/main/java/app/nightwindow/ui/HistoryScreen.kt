@@ -1,6 +1,7 @@
 package app.nightwindow.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -34,6 +35,7 @@ fun HistoryScreen(nights: List<Night>, today: LocalDate, onOpen: (LocalDate) -> 
                 modifier = Modifier.padding(16.dp),
             )
         }
+        item { Box(Modifier.padding(horizontal = 16.dp)) { EfficiencyChart(nights, today) } }
         items(days, key = { it.toEpochDay() }) { day ->
             HistoryRow(day, byDate[day], onClick = { onOpen(day) })
             HorizontalDivider()

@@ -63,7 +63,6 @@ fun DiaryScreen(
     var finalWake by rememberSaveable { mutableStateOf(existing?.sleep?.finalWake) }
     var upTime by rememberSaveable { mutableStateOf(existing?.upTime) }
     var quality by rememberSaveable { mutableStateOf(existing?.quality) }
-    var napMinutes by rememberSaveable { mutableStateOf(existing?.napMinutes?.toString() ?: "") }
     var sleepiness by rememberSaveable { mutableStateOf(existing?.sleepiness) }
     var changed by rememberSaveable { mutableStateOf(false) }
     var dialog by rememberSaveable { mutableStateOf<Dialog?>(null) }
@@ -85,7 +84,6 @@ fun DiaryScreen(
             sleep = sleep,
             upTime = upTime ?: return null,
             quality = quality ?: return null,
-            napMinutes = napMinutes.toIntOrNull() ?: return null,
             sleepiness = sleepiness ?: return null,
         )
     }
@@ -157,10 +155,6 @@ fun DiaryScreen(
             }
 
             Text("The day before", style = MaterialTheme.typography.titleLarge)
-            MinutesQuestion("How many minutes did you nap? Enter 0 for none.", napMinutes) {
-                napMinutes = it
-                changed = true
-            }
             SleepinessQuestion(sleepiness) {
                 sleepiness = it
                 changed = true

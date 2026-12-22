@@ -3,15 +3,18 @@ package app.nightwindow
 import android.app.Application
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import app.nightwindow.data.DiaryStore
 import app.nightwindow.domain.Diary
 import app.nightwindow.domain.Night
 import app.nightwindow.domain.Program
+import app.nightwindow.domain.ReminderSettings
 import app.nightwindow.domain.Sleep
 import app.nightwindow.domain.Sleepiness
 import app.nightwindow.domain.WindowDecision
@@ -42,7 +45,7 @@ class WindowFlowTest {
     /** Seven nights, up at 06:30. */
     private fun week(bed: LocalTime, awake: Int, sleepiness: Sleepiness = Sleepiness.NONE) = (0L..6L).map {
         val up = LocalTime.of(6, 30)
-        Night(today.minusDays(it), bed, Sleep(bed, up, awake), up, 3, 0, sleepiness)
+        Night(today.minusDays(it), bed, Sleep(bed, up, awake), up, 3, sleepiness)
     }
 
     private fun open(diary: Diary) {
@@ -121,5 +124,34 @@ class WindowFlowTest {
         compose.onNodeWithText("Settings").performClick()
         scrollAndClick("Start weekly reviews again")
         assertEquals(WindowDecision(today, 375), store.load().program.decisions.last())
+    }
+
+    @Test fun `restoring a backup asks first`() {
+        val backup = Diary(week(LocalTime.of(22, 30), awake = 105))
+        val current = Diary(backup.nights.take(2))
+        open(current)
+        fun read(bytes: ByteArray) = scenario.onActivity {
+            ViewModelProvider(it)[DiaryViewModel::class.java].readBackup { bytes.inputStream() }
+        }
+        compose.onNodeWithText("Settings").performClick()
+
+        read("something else".toByteArray())
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("not a readable", substring = true).fetchSemanticsNodes().isNotEmpty() }
+
+        read(DiaryStore.encode(backup))
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("Replace").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Replace your diary (2 nights) with this backup (7 nights)?", substring = true).assertExists()
+        assertEquals(current, store.load())
+        compose.onNodeWithText("Replace").performClick()
+        compose.waitForIdle()
+        assertEquals(backup, store.load())
+    }
+
+    @Test fun `switching reminders on`() {
+        open(Diary(program = Program(true, LocalTime.of(6, 30), listOf(WindowDecision(today, 375)))))
+        compose.onNodeWithText("Settings").performClick()
+        scrollAndClick("Morning: fill in the diary")
+        scrollAndClick("Evening: 30 minutes before your bedtime")
+        assertEquals(ReminderSettings(morningTime = LocalTime.of(7, 0), bedtime = true), store.load().reminders)
     }
 }
