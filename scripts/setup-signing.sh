@@ -4,15 +4,17 @@
 # logged-in GitHub CLI (gh auth login).
 set -euo pipefail
 
-repo="${1:-afanegas/sleepio}"
-keystore="${2:-$HOME/sleepio-release.keystore}"
-password_file="$keystore.password"
-alias_name=sleepio
-
 for tool in keytool openssl gh; do
   command -v "$tool" >/dev/null || { echo "Missing tool: $tool" >&2; exit 1; }
 done
 gh auth status >/dev/null
+
+# The key was created under the project's first name. Keep the file name and alias:
+# changing them would create a new key, and updates would no longer install.
+repo="${1:-$(gh repo view --json nameWithOwner --jq .nameWithOwner)}"
+keystore="${2:-$HOME/sleepio-release.keystore}"
+password_file="$keystore.password"
+alias_name=sleepio
 
 if [ ! -f "$keystore" ]; then
   umask 077

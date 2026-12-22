@@ -13,5 +13,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Sleepio"
+rootProject.name = "Nightwindow"
 include(":app")
