@@ -17,8 +17,6 @@ data class Night(
     @Serializable(LocalTimeSerializer::class) val upTime: LocalTime,
     /** 1 (very bad) to 5 (very good). */
     val quality: Int,
-    /** Minutes napped on the day before this night. */
-    val napMinutes: Int,
     /** Sleepiness on the day before this night. */
     val sleepiness: Sleepiness,
 )

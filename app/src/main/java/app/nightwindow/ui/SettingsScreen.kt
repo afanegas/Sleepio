@@ -17,19 +17,17 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import app.nightwindow.DiaryViewModel
 import app.nightwindow.domain.Review
 import app.nightwindow.domain.Stage
-import java.time.LocalTime
 
 @Composable
 fun SettingsScreen(
+    viewModel: DiaryViewModel,
     window: Stage.InWindow?,
-    safeToStart: Boolean?,
-    onWakeTime: (LocalTime) -> Unit,
-    onResume: (minutes: Int) -> Unit,
-    onStop: () -> Unit,
     onSafetyCheck: () -> Unit,
 ) {
+    val safeToStart = viewModel.diary.program.safeToStart
     var confirmStop by rememberSaveable { mutableStateOf(false) }
 
     Column(
@@ -45,10 +43,10 @@ fun SettingsScreen(
             InfoCard {
                 Text("Sleep window", style = MaterialTheme.typography.titleLarge)
                 WindowTimes(window.bedTime, window.wakeTime, window.minutes)
-                TimeQuestion("Wake time", window.wakeTime, window.wakeTime, onWakeTime)
+                TimeQuestion("Wake time", window.wakeTime, window.wakeTime, viewModel::setWakeTime)
                 Text("Your bedtime moves with it. The length stays the same.", style = MaterialTheme.typography.bodySmall)
                 if (window.review is Review.Finished) {
-                    OutlinedButton(onClick = { onResume(window.minutes) }, modifier = Modifier.fillMaxWidth()) {
+                    OutlinedButton(onClick = { viewModel.decideWindow(window.minutes) }, modifier = Modifier.fillMaxWidth()) {
                         Text("Start weekly reviews again")
                     }
                 }
@@ -56,6 +54,12 @@ fun SettingsScreen(
                     Text("Stop the sleep window")
                 }
             }
+        }
+
+        RemindersCard(viewModel.diary.reminders, window, viewModel::setReminders)
+        BackupCard(viewModel)
+
+        if (window != null) {
             WindowRules()
             SleepinessWarning()
         }
@@ -78,7 +82,7 @@ fun SettingsScreen(
             Text("About", style = MaterialTheme.typography.titleLarge)
             Text("Nightwindow is a personal project, not a medical device. It doesn't replace medical advice.")
             Text("The method follows the German S3 guideline on insomnia in adults (2025) and Spielman et al., Sleep Restriction Therapy (2011).")
-            Text("Your diary stays on this phone. Uninstalling the app deletes it.")
+            Text("Your diary stays on this phone unless you save a backup. Uninstalling the app deletes it.")
         }
     }
 
@@ -87,7 +91,7 @@ fun SettingsScreen(
             question = "Stop the sleep window? Your diary stays, and you can start a new window later.",
             confirm = "Stop",
             dismiss = "Keep it",
-            onConfirm = { confirmStop = false; onStop() },
+            onConfirm = { confirmStop = false; viewModel.stopWindow() },
             onDismiss = { confirmStop = false },
         )
     }

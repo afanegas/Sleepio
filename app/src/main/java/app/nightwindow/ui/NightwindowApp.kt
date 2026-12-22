@@ -113,11 +113,8 @@ fun NightwindowApp(viewModel: DiaryViewModel) {
                 )
                 Tab.HISTORY -> HistoryScreen(nights, today, onOpen = { editing = it })
                 Tab.SETTINGS -> SettingsScreen(
+                    viewModel = viewModel,
                     window = stage as? Stage.InWindow,
-                    safeToStart = diary.program.safeToStart,
-                    onWakeTime = viewModel::setWakeTime,
-                    onResume = viewModel::decideWindow,
-                    onStop = viewModel::stopWindow,
                     onSafetyCheck = { detail = Detail.SAFETY_CHECK },
                 )
             }

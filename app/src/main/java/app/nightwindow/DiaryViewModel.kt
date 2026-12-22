@@ -4,17 +4,25 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import app.nightwindow.data.DiaryStore
 import app.nightwindow.domain.Diary
 import app.nightwindow.domain.Night
 import app.nightwindow.domain.Program
+import app.nightwindow.domain.ReminderSettings
 import app.nightwindow.domain.WindowDecision
 import app.nightwindow.domain.diaryDate
+import java.io.IOException
+import java.io.InputStream
+import java.io.OutputStream
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
-class DiaryViewModel(private val store: DiaryStore) : ViewModel() {
+class DiaryViewModel(private val store: DiaryStore, private val onChanged: (Diary) -> Unit) : ViewModel() {
     /** The nights are kept newest first. */
     var diary by mutableStateOf(store.load().sorted())
         private set
@@ -45,12 +53,60 @@ class DiaryViewModel(private val store: DiaryStore) : ViewModel() {
 
     fun stopWindow() = updateProgram { it.copy(decisions = it.decisions + WindowDecision(today, null)) }
 
+    fun setReminders(settings: ReminderSettings) = update(diary.copy(reminders = settings))
+
+    /** Result of the last backup action, shown in Settings. */
+    var backupMessage by mutableStateOf<String?>(null)
+        private set
+
+    /** A backup that has been read and waits for confirmation. */
+    var pendingRestore by mutableStateOf<Diary?>(null)
+        private set
+
+    fun saveBackup(open: () -> OutputStream?) {
+        val bytes = DiaryStore.encode(diary)
+        viewModelScope.launch {
+            val saved = tryFile { open()?.use { it.write(bytes) } } != null
+            backupMessage = if (saved) "Backup saved." else "The backup could not be saved. Please try another place."
+        }
+    }
+
+    fun readBackup(open: () -> InputStream?) {
+        viewModelScope.launch {
+            val backup = tryFile { open()?.use { it.readBytes() } }?.let(DiaryStore::decodeBackup)
+            pendingRestore = backup
+            backupMessage = if (backup == null) "This file is not a readable Nightwindow backup. Nothing was changed." else null
+        }
+    }
+
+    fun confirmRestore() {
+        pendingRestore?.let(::update)
+        pendingRestore = null
+        backupMessage = "Backup restored."
+    }
+
+    fun cancelRestore() {
+        pendingRestore = null
+    }
+
+    /** Files can live in cloud storage, so they are not touched on the main thread. */
+    private suspend fun <T> tryFile(action: () -> T?): T? = withContext(Dispatchers.IO) {
+        try {
+            action()
+        } catch (_: IOException) {
+            null
+        } catch (_: SecurityException) {
+            null
+        }
+    }
+
     private fun updateProgram(change: (Program) -> Program) = update(diary.copy(program = change(diary.program)))
 
     private fun update(changed: Diary) {
         val sorted = changed.sorted()
         store.save(sorted)
         diary = sorted
+        onChanged(sorted)
     }
 
     private fun Diary.sorted() = copy(nights = nights.sortedByDescending { it.date })

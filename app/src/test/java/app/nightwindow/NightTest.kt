@@ -23,7 +23,6 @@ class NightTest {
         sleep = Sleep(LocalTime.parse(asleep), LocalTime.parse(wake), awake),
         upTime = LocalTime.parse(up),
         quality = 3,
-        napMinutes = 0,
         sleepiness = Sleepiness.NONE,
     )
 

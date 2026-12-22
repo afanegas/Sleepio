@@ -10,12 +10,12 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import app.nightwindow.data.DiaryStore
 import app.nightwindow.ui.NightwindowApp
 import app.nightwindow.ui.NightwindowTheme
-import java.io.File
 
 class MainActivity : ComponentActivity() {
     private val viewModel: DiaryViewModel by viewModels {
-        val file = File(applicationContext.filesDir, "diary.json")
-        viewModelFactory { initializer { DiaryViewModel(DiaryStore(file)) } }
+        val store = DiaryStore.of(applicationContext)
+        val scheduler = ReminderScheduler(applicationContext)
+        viewModelFactory { initializer { DiaryViewModel(store, onChanged = scheduler::schedule) } }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -31,5 +31,6 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         viewModel.refreshToday()
+        ReminderScheduler(applicationContext).schedule(viewModel.diary)
     }
 }

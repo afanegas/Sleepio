@@ -36,6 +36,7 @@ private const val FINISH_AFTER_DAYS = 14L
 data class Diary(
     val nights: List<Night> = emptyList(),
     val program: Program = Program(),
+    val reminders: ReminderSettings = ReminderSettings(),
 )
 
 @Serializable

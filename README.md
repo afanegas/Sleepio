@@ -10,19 +10,20 @@ advice.
 ## What it does
 
 - **Morning diary:** bedtime, time asleep, minutes awake, getting up, sleep
-  quality, naps and daytime sleepiness
+  quality and daytime sleepiness
 - **Sleep efficiency:** time asleep divided by time in bed, per night and on average
 - **Safety check:** no sleep window if a condition makes sleep restriction risky
 - **Sleep window:** a first window after 7 baseline nights, then a weekly suggestion
   that you accept or decline
 - **Protection:** a warning and a longer window when you are too sleepy, advice to see
   a doctor when progress stalls, and a clear end once you feel good
-- **History:** look up, correct or delete any night
-
-Still to come: reminders, a chart and backup.
+- **History:** a chart of the last 4 weeks; look up, correct or delete any night
+- **Reminders:** in the morning if the diary is empty, and 30 minutes before bedtime
+- **Backup:** save the diary to a file and restore it
 
 The diary stays on the phone. The app has no internet permission and no account.
-Uninstalling it deletes the diary.
+Uninstalling
+it deletes the diary, so save a backup first.
 
 ## Method
 
