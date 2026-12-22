@@ -12,14 +12,29 @@ advice.
 - **Morning diary:** bedtime, time asleep, minutes awake, getting up, sleep
   quality, naps and daytime sleepiness
 - **Sleep efficiency:** time asleep divided by time in bed, per night and on average
+- **Safety check:** no sleep window if a condition makes sleep restriction risky
+- **Sleep window:** a first window after 7 baseline nights, then a weekly suggestion
+  that you accept or decline
 - **History:** look up, correct or delete any night
 
-Still to come: the weekly sleep window, sleepiness warnings, reminders and backup.
+Still to come: sleepiness warnings, reminders and backup.
 
 The diary stays on the phone. The app has no internet permission and no account.
 Uninstalling it deletes the diary.
 
 ## Method
+
+| Rule | Value |
+| --- | --- |
+| Baseline | 7 nights within 14 days |
+| First window | average sleep, rounded to 15 minutes |
+| Shortest and longest window | 6 and 9 hours |
+| Review | every 7 days, with at least 5 recorded nights |
+| 15 minutes longer | from 85% average efficiency |
+| 15 minutes shorter | below 80% average efficiency |
+
+If the baseline efficiency is already 85% or more, no window is suggested. The values
+are the cautious end of the ranges in these sources:
 
 - Deutsche Gesellschaft für Schlafforschung und Schlafmedizin (DGSM). *S3-Leitlinie Insomnie bei Erwachsenen*, update 2025, AWMF
   register no. 063-003, table 7.

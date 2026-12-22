@@ -1,0 +1,102 @@
+package app.nightwindow
+
+import android.app.Application
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
+import app.nightwindow.data.DiaryStore
+import app.nightwindow.domain.Diary
+import app.nightwindow.domain.Night
+import app.nightwindow.domain.Program
+import app.nightwindow.domain.Sleep
+import app.nightwindow.domain.Sleepiness
+import app.nightwindow.domain.WindowDecision
+import app.nightwindow.domain.diaryDate
+import java.io.File
+import java.time.LocalDateTime
+import java.time.LocalTime
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** Uses the real app with a prepared diary. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [36], qualifiers = "w411dp-h891dp-420dpi")
+class WindowFlowTest {
+    @get:Rule val compose = createEmptyComposeRule()
+
+    private lateinit var scenario: ActivityScenario<MainActivity>
+    private val today = diaryDate(LocalDateTime.now())
+    private val store = DiaryStore(File(ApplicationProvider.getApplicationContext<Application>().filesDir, "diary.json"))
+
+    /** Seven nights, up at 06:30. */
+    private fun week(bed: LocalTime, awake: Int) = (0L..6L).map {
+        val up = LocalTime.of(6, 30)
+        Night(today.minusDays(it), bed, Sleep(bed, up, awake), up, 3, 0, Sleepiness.NONE)
+    }
+
+    private fun open(diary: Diary) {
+        store.save(diary)
+        scenario = ActivityScenario.launch(MainActivity::class.java)
+    }
+
+    @After fun close() = scenario.close()
+
+    private fun scrollAndClick(text: String) {
+        compose.waitForIdle()
+        compose.onNodeWithText(text).performScrollTo().performClick()
+        compose.waitForIdle()
+    }
+
+    @Test fun `from the baseline to the first window`() {
+        open(Diary(week(LocalTime.of(22, 30), awake = 105))) // 6 h 15 min of 8 h
+        scrollAndClick("Start safety check")
+        scrollAndClick("None of these apply")
+        scrollAndClick("See my window")
+        compose.onNodeWithText("00:15").assertExists()
+        scrollAndClick("Start tonight")
+
+        compose.onNodeWithText("Tonight").assertIsDisplayed()
+        compose.onNodeWithText("00:15").assertIsDisplayed()
+        compose.onNodeWithText("Next review", substring = true).assertExists()
+        assertEquals(
+            Program(true, LocalTime.of(6, 30), listOf(WindowDecision(today, 375))),
+            store.load().program,
+        )
+    }
+
+    @Test fun `a condition in the safety check prevents the window`() {
+        open(Diary(week(LocalTime.of(22, 30), awake = 105)))
+        scrollAndClick("Start safety check")
+        scrollAndClick("At least one applies")
+        compose.onNodeWithText("Diary only").assertExists()
+        compose.onNodeWithText("See my window").assertDoesNotExist()
+    }
+
+    @Test fun `weekly review makes the window longer, then it can be stopped`() {
+        val program = Program(true, LocalTime.of(6, 30), listOf(WindowDecision(today.minusDays(7), 375)))
+        open(Diary(week(LocalTime.of(0, 15), awake = 45), program)) // 88 %
+        scrollAndClick("Open weekly review")
+        compose.onNodeWithText("Suggestion: 15 minutes longer").assertExists()
+        scrollAndClick("Accept")
+        compose.onNodeWithText("00:00").assertExists()
+        assertEquals(WindowDecision(today, 390), store.load().program.decisions.last())
+
+        compose.onNodeWithText("Settings").performClick()
+        scrollAndClick("Stop the sleep window")
+        compose.onNodeWithText("Stop").performClick()
+        compose.onNodeWithText("Today").performClick()
+        compose.onNodeWithText("Tonight").assertDoesNotExist()
+        assertEquals(WindowDecision(today, null), store.load().program.decisions.last())
+    }
+}
