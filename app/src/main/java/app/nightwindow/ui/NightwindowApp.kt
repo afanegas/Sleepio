@@ -9,6 +9,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -17,10 +18,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import app.nightwindow.DiaryViewModel
 import app.nightwindow.R
+import app.nightwindow.domain.NightDraft
 import app.nightwindow.domain.Review
 import app.nightwindow.domain.Stage
 import app.nightwindow.domain.stageOn
 import java.time.LocalDate
+import java.time.LocalTime
 
 private enum class Tab(val label: String, val icon: Int) {
     TODAY("Today", R.drawable.ic_today),
@@ -43,12 +46,27 @@ fun NightwindowApp(viewModel: DiaryViewModel) {
     var detail by rememberSaveable { mutableStateOf<Detail?>(null) }
     val closeDetail = { detail = null }
 
+    // The morning reminder leads straight to the first question.
+    LaunchedEffect(viewModel.openDiaryRequested) {
+        if (viewModel.openDiaryRequested) {
+            if (editing == null && viewModel.diary.nights.none { it.date == viewModel.today }) editing = viewModel.today
+            viewModel.openDiaryRequested = false
+        }
+    }
+
     val date = editing
     if (date != null) {
+        val window = stage as? Stage.InWindow
+        val previous = nights.firstOrNull { it.date < date }
+        val upTime = window?.wakeTime ?: previous?.upTime ?: LocalTime.of(7, 0)
         DiaryScreen(
-            date = date,
+            empty = NightDraft(
+                date = date,
+                bedTime = window?.bedTime ?: previous?.bedTime ?: LocalTime.of(23, 0),
+                finalWake = upTime,
+                upTime = upTime,
+            ),
             existing = nights.find { it.date == date },
-            previous = nights.firstOrNull { it.date < date },
             onSave = { viewModel.saveNight(it); editing = null },
             onDelete = { viewModel.deleteNight(date); editing = null },
             onClose = { editing = null },

@@ -51,7 +51,7 @@ fun RemindersCard(settings: ReminderSettings, window: Stage.InWindow?, onChange:
             change(settings.copy(morningTime = time), turnedOn = on)
         }
         settings.morningTime?.let { time ->
-            TimeQuestion("Time, if the diary is still empty", time, time) { onChange(settings.copy(morningTime = it)) }
+            TimeQuestion("Time, if the diary is still empty", time) { onChange(settings.copy(morningTime = it)) }
         }
         if (window != null) {
             SwitchRow("Evening: $BEDTIME_LEAD_MINUTES minutes before your bedtime", settings.bedtime) { on ->

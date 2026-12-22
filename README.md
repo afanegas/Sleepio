@@ -9,8 +9,8 @@ advice.
 
 ## What it does
 
-- **Morning diary:** bedtime, time asleep, minutes awake, getting up, sleep
-  quality and daytime sleepiness
+- **Morning diary:** a few questions, one at a time, about the night, sleep quality and
+  daytime sleepiness
 - **Sleep efficiency:** time asleep divided by time in bed, per night and on average
 - **Safety check:** no sleep window if a condition makes sleep restriction risky
 - **Sleep window:** a first window after 7 baseline nights, then a weekly suggestion

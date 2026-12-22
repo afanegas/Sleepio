@@ -43,7 +43,7 @@ fun SettingsScreen(
             InfoCard {
                 Text("Sleep window", style = MaterialTheme.typography.titleLarge)
                 WindowTimes(window.bedTime, window.wakeTime, window.minutes)
-                TimeQuestion("Wake time", window.wakeTime, window.wakeTime, viewModel::setWakeTime)
+                TimeQuestion("Wake time", window.wakeTime, viewModel::setWakeTime)
                 Text("Your bedtime moves with it. The length stays the same.", style = MaterialTheme.typography.bodySmall)
                 if (window.review is Review.Finished) {
                     OutlinedButton(onClick = { viewModel.decideWindow(window.minutes) }, modifier = Modifier.fillMaxWidth()) {
