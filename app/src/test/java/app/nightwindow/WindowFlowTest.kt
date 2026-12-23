@@ -294,6 +294,18 @@ class WindowFlowTest {
         assertEquals(diary.copy(lastBackup = today), DiaryStore.decodeBackup(file.toByteArray()))
     }
 
+    @Test fun `a night from before the question about sleeping pills can be corrected`() {
+        val old = week(LocalTime.of(22, 30), awake = 105)
+        open(Diary(old))
+        scrollAndClick("Last night")
+        compose.onNodeWithText("Not answered").assertExists()
+        scrollAndClick("Sleepy the day before")
+        scrollAndClick("Very sleepy")
+        click("Done")
+        click("Save")
+        assertEquals(old.first().copy(sleepiness = Sleepiness.STRONG), store.load().nights.first())
+    }
+
     @Test fun `history goes from months to a single night`() {
         val up = LocalTime.of(6, 30)
         fun night(daysAgo: Long, awake: Int) =

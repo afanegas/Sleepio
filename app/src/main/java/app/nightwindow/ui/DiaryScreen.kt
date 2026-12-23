@@ -100,7 +100,9 @@ fun DiaryScreen(
         DiaryStep.FALLING_ASLEEP -> draft.sleepless || draft.minutesToFallAsleep != null
         DiaryStep.AWAKE -> draft.awakeMinutes != null
         DiaryStep.MORNING -> correcting || error == null
-        DiaryStep.FEELING -> draft.quality != null && draft.sleepiness != null
+        // Older nights were saved before the app asked about sleeping pills.
+        DiaryStep.FEELING -> draft.quality != null && draft.sleepiness != null &&
+            (draft.sleepingPill != null || existing != null)
         DiaryStep.SUMMARY -> night != null && error == null
     }
 

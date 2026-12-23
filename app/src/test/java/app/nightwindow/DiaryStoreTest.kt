@@ -36,7 +36,7 @@ class DiaryStoreTest {
     @Test fun `a saved diary can be loaded again`() {
         val file = File(folder.root, "diary.json")
         val diary = Diary(
-            nights = listOf(night, night.copy(date = night.date.minusDays(1), sleep = null)),
+            nights = listOf(night.copy(sleepingPill = true), night.copy(date = night.date.minusDays(1), sleep = null)),
             program = Program(
                 safeToStart = true,
                 wakeTime = LocalTime.of(6, 30),
