@@ -12,6 +12,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -38,6 +39,13 @@ class DiaryFlowTest {
     }
 
     private fun assertShown(text: String) = compose.onNodeWithText(text).assertExists()
+
+    @Before fun skipIntroduction() {
+        click("Skip") // Leads to the warnings on the last page.
+        compose.waitForIdle()
+        click("Start")
+        compose.waitForIdle()
+    }
 
     @Test fun `fill in, correct and delete a night`() {
         compose.onNodeWithText("Sleep as you usually do. 0 of 7 recorded.").assertIsDisplayed()

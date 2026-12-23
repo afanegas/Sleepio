@@ -72,6 +72,8 @@ class DiaryViewModel(private val store: DiaryStore, private val onChanged: (Diar
 
     fun stopWindow() = updateProgram { it.copy(decisions = it.decisions + WindowDecision(today, null)) }
 
+    fun finishIntro() = update(diary.copy(introSeen = true))
+
     fun setReminders(settings: ReminderSettings) = update(diary.copy(reminders = settings))
 
     /** Set when the morning reminder was tapped. */

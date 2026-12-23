@@ -78,6 +78,26 @@ class WindowFlowTest {
         compose.waitForIdle()
     }
 
+    @Test fun `the introduction opens on the first start and from the settings`() {
+        open(Diary())
+        compose.onNodeWithText("Welcome to Nightwindow").assertIsDisplayed()
+        repeat(4) { click("Next") }
+        compose.onNodeWithText("Before you start").assertIsDisplayed()
+        compose.onNodeWithText("Skip").assertDoesNotExist()
+        click("Start")
+        assertEquals(Diary(introSeen = true), store.load())
+
+        click("Settings")
+        scrollAndClick("How Nightwindow works")
+        click("Next")
+        compose.onNodeWithText("Why less time in bed helps").assertIsDisplayed()
+        repeat(2) {
+            compose.onNodeWithContentDescription("Back").performClick()
+            compose.waitForIdle()
+        }
+        compose.onNodeWithText("Reminders").assertExists()
+    }
+
     @Test fun `from the baseline to the first window`() {
         open(Diary(week(LocalTime.of(22, 30), awake = 105))) // 6 h 15 min of 8 h
         scrollAndClick("Start safety check")
@@ -247,7 +267,7 @@ class WindowFlowTest {
     }
 
     @Test fun `about shows the version and opens the releases in the browser`() {
-        open(Diary())
+        open(Diary(introSeen = true))
         val app = ApplicationProvider.getApplicationContext<Application>()
         val version = app.packageManager.getPackageInfo(app.packageName, 0).versionName
         compose.onNodeWithText("Settings").performClick()

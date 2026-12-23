@@ -39,7 +39,11 @@ data class Diary(
     val reminders: ReminderSettings = ReminderSettings(),
     /** Null if no backup was saved since the app started to remember it. */
     @Serializable(LocalDateSerializer::class) val lastBackup: LocalDate? = null,
-)
+    val introSeen: Boolean = false,
+) {
+    /** A diary that is already in use needs no introduction. */
+    val needsIntro: Boolean get() = !introSeen && nights.isEmpty() && program == Program()
+}
 
 @Serializable
 data class Program(
