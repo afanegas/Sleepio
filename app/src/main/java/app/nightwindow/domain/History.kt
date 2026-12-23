@@ -47,6 +47,8 @@ data class Averages(
     val awakeAtNight: Double?,
     val quality: Double,
     val verySleepyDays: Int,
+    /** Null if none of the nights has an answer. */
+    val nightsWithPill: Int?,
 ) {
     val up: Double get() = bed + stats.inBed
 }
@@ -65,6 +67,7 @@ fun List<Night>.averagesIn(days: Days): Averages? {
         awakeAtNight = sleeps.map { it.second }.ifEmpty { null }?.average(),
         quality = nights.map { it.quality }.average(),
         verySleepyDays = nights.count { it.sleepiness >= Sleepiness.STRONG },
+        nightsWithPill = nights.mapNotNull { it.sleepingPill }.ifEmpty { null }?.count { it },
     )
 }
 

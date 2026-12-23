@@ -15,6 +15,7 @@ data class NightDraft(
     val upTime: LocalTime,
     val quality: Int? = null,
     val sleepiness: Sleepiness? = null,
+    val sleepingPill: Boolean? = null,
 ) : Serializable {
 
     /** Moves the time of getting up along if it would otherwise come before waking up. */
@@ -45,7 +46,7 @@ data class NightDraft(
                 awakeMinutes = awakeMinutes ?: return null,
             )
         }
-        return Night(date, bedTime, sleep, upTime, quality, sleepiness)
+        return Night(date, bedTime, sleep, upTime, quality, sleepiness, sleepingPill)
     }
 }
 
@@ -59,4 +60,5 @@ fun Night.toDraft() = NightDraft(
     upTime = upTime,
     quality = quality,
     sleepiness = sleepiness,
+    sleepingPill = sleepingPill,
 )

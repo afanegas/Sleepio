@@ -19,6 +19,8 @@ data class Night(
     val quality: Int,
     /** Sleepiness on the day before this night. */
     val sleepiness: Sleepiness,
+    /** Whether a sleeping pill was taken for this night. Null in entries from before the app asked. */
+    val sleepingPill: Boolean? = null,
 )
 
 @Serializable

@@ -153,6 +153,14 @@ fun FeelingStep(draft: NightDraft, onChange: (NightDraft) -> Unit) {
             }
         }
     }
+    Text("Did you take a sleeping pill for this night?", style = MaterialTheme.typography.titleLarge)
+    Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf(false, true).forEach { answer ->
+            Choice(answer.yesOrNo(), draft.sleepingPill == answer, Modifier.weight(1f), centered = true) {
+                onChange(draft.copy(sleepingPill = answer))
+            }
+        }
+    }
     Text("The day before, how sleepy were you?", style = MaterialTheme.typography.titleLarge)
     Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Sleepiness.entries.forEach { option ->
@@ -179,10 +187,13 @@ fun SummaryStep(draft: NightDraft, showNight: Boolean, onChange: (DiaryStep) -> 
         }
         Answer("Got up", draft.upTime.display()) { onChange(DiaryStep.MORNING) }
         Answer("Sleep", draft.quality?.let { qualityWords[it - 1] }.orEmpty()) { onChange(DiaryStep.FEELING) }
+        Answer("Sleeping pill", draft.sleepingPill?.yesOrNo() ?: "Not answered") { onChange(DiaryStep.FEELING) }
         Answer("Sleepy the day before", draft.sleepiness?.label().orEmpty()) { onChange(DiaryStep.FEELING) }
     }
     Hint("Tap a line to change it.")
 }
+
+private fun Boolean.yesOrNo() = if (this) "Yes" else "No"
 
 private fun Int?.display() = this?.let(::formatMinutes).orEmpty()
 

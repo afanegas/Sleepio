@@ -63,9 +63,12 @@ class DiaryFlowTest {
         adjust("Got out of bed: 5 minutes later")
         click("Next")
         click("Good")
-        compose.onNodeWithText("Next").assertIsNotEnabled()
         scrollAndClick("A little sleepy")
+        compose.onNodeWithText("Next").assertIsNotEnabled()
+        scrollAndClick("Yes")
         click("Next")
+        assertShown("Sleeping pill")
+        assertShown("Yes")
 
         // 23:30 to 07:05 without 35 minutes, in bed until 07:10
         assertShown("7 h asleep, 88% of your time in bed")
@@ -75,6 +78,7 @@ class DiaryFlowTest {
         compose.onNodeWithText("7 h 00 min asleep, 23:10 to 07:10").assertExists()
 
         click("History")
+        assertShown("Nights with sleeping pill")
         scrollAndClick("7 h 00 min asleep, 23:10 to 07:10")
         scrollAndClick("Awake in the night")
         click("Not at all")
@@ -112,6 +116,7 @@ class DiaryFlowTest {
         compose.onNodeWithText("Woke up for good").assertDoesNotExist()
         click("Next")
         click("Very bad")
+        scrollAndClick("No")
         scrollAndClick("Not sleepy")
         click("Next")
         assertShown("Didn't sleep")

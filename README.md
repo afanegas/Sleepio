@@ -11,8 +11,8 @@ advice.
 
 - **Introduction:** what sleep restriction is and how the app works, on the first start and
   again in Settings
-- **Morning diary:** a few questions, one at a time, about the night, sleep quality and
-  daytime sleepiness
+- **Morning diary:** a few questions, one at a time, about the night, sleep quality,
+  sleeping pills and daytime sleepiness
 - **Sleep efficiency:** time asleep divided by time in bed, per night and on average
 - **Safety check:** no sleep window if a condition makes sleep restriction risky
 - **Sleep window:** a first window after 7 baseline nights, then a weekly suggestion

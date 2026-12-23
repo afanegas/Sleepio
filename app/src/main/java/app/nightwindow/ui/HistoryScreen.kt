@@ -247,6 +247,13 @@ private fun AveragesCard(now: Averages, before: Averages?, period: Period) {
                 "${now.verySleepyDays}",
                 before?.let { change(now.verySleepyDays - it.verySleepyDays) { days -> "$days" } },
             )
+            now.nightsWithPill?.let { count ->
+                AverageRow(
+                    "Nights with sleeping pill",
+                    "$count",
+                    before?.nightsWithPill?.let { change(count - it) { nights -> "$nights" } },
+                )
+            }
         }
     }
 }

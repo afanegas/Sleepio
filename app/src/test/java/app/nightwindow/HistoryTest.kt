@@ -56,6 +56,16 @@ class HistoryTest {
         assertNull(checkNotNull(nights.averagesIn(Days(day.minusDays(1), day.minusDays(1)))).toFallAsleep)
     }
 
+    @Test fun `nights without an answer about sleeping pills are left out`() {
+        val old = night(day, LocalTime.MIDNIGHT)
+        val yes = old.copy(date = day.minusDays(1), sleepingPill = true)
+        val no = old.copy(date = day.minusDays(2), sleepingPill = false)
+        fun count(vararg nights: Night) = nights.toList().averagesIn(daysUntil(day, 7))?.nightsWithPill
+        assertNull(count(old))
+        assertEquals(0, count(old, no))
+        assertEquals(1, count(old, no, yes))
+    }
+
     @Test fun `every night shows the window that applied to it`() {
         val start = day.minusDays(10)
         val program = Program(true, six, listOf(WindowDecision(start, 360), WindowDecision(day.minusDays(3), 375)))
