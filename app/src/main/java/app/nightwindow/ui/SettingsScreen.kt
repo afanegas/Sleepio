@@ -60,7 +60,7 @@ fun SettingsScreen(
     stage: Stage,
     page: SettingsPage?,
     onOpen: (SettingsPage?) -> Unit,
-    onSafetyCheck: () -> Unit,
+    onOpenDetail: (Detail) -> Unit,
 ) {
     val window = stage as? Stage.InWindow
     val safeToStart = viewModel.diary.program.safeToStart
@@ -85,7 +85,11 @@ fun SettingsScreen(
                     onStop = { viewModel.stopWindow(); back() },
                     onBack = back,
                 )
-                page == SettingsPage.SAFETY -> SafetyPage(safeToStart, onSafetyCheck, back)
+                page == SettingsPage.SAFETY -> SafetyPage(
+                    safeToStart,
+                    onSafetyCheck = { onOpenDetail(Detail.SAFETY_CHECK) },
+                    onBack = back,
+                )
                 page == SettingsPage.ABOUT -> AboutPage(back)
                 else -> {
                     Text("Settings", style = MaterialTheme.typography.headlineMedium)
@@ -94,6 +98,13 @@ fun SettingsScreen(
                     BackupGroup(viewModel)
                     SettingsGroup("Health and app") {
                         SettingsRow(
+                            R.drawable.ic_help,
+                            "How Nightwindow works",
+                            "Read the introduction again",
+                            first = true,
+                            onClick = { onOpenDetail(Detail.INTRO) },
+                        ) { Chevron() }
+                        SettingsRow(
                             R.drawable.ic_shield,
                             "Safety check",
                             when (safeToStart) {
@@ -101,7 +112,6 @@ fun SettingsScreen(
                                 true -> "Done, no conditions apply"
                                 false -> "At least one condition applies"
                             },
-                            first = true,
                             onClick = { onOpen(SettingsPage.SAFETY) },
                         ) { Chevron() }
                         SettingsRow(

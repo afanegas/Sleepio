@@ -32,7 +32,7 @@ private enum class Tab(val label: String, val icon: Int) {
 }
 
 /** Full screens that open above the tabs. */
-enum class Detail { SAFETY_CHECK, FIRST_WINDOW, REVIEW }
+enum class Detail { SAFETY_CHECK, FIRST_WINDOW, REVIEW, INTRO }
 
 @Composable
 fun NightwindowApp(viewModel: DiaryViewModel) {
@@ -76,6 +76,14 @@ fun NightwindowApp(viewModel: DiaryViewModel) {
         return
     }
 
+    if (diary.needsIntro) {
+        IntroScreen(firstTime = true, onClose = viewModel::finishIntro)
+        return
+    }
+    if (detail == Detail.INTRO) {
+        IntroScreen(firstTime = false, onClose = closeDetail)
+        return
+    }
     if (detail == Detail.SAFETY_CHECK) {
         BackHandler(onBack = closeDetail)
         SafetyScreen(onAnswer = { viewModel.answerSafetyCheck(it); closeDetail() }, onClose = closeDetail)
@@ -144,7 +152,7 @@ fun NightwindowApp(viewModel: DiaryViewModel) {
                     stage = stage,
                     page = settingsPage,
                     onOpen = { settingsPage = it },
-                    onSafetyCheck = { detail = Detail.SAFETY_CHECK },
+                    onOpenDetail = { detail = it },
                 )
             }
         }

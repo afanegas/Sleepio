@@ -61,11 +61,11 @@ private val awakeChoices = listOf(0, 5, 10, 20, 30, 45, 60, 90, 120)
 private val qualityWords = listOf("Very bad", "Bad", "OK", "Good", "Very good")
 
 @Composable
-fun StepProgress(current: Int, total: Int) {
+fun StepProgress(current: Int, total: Int, name: String = "Question") {
     Row(
         Modifier
             .fillMaxWidth()
-            .semantics(mergeDescendants = true) { contentDescription = "Question $current of $total" },
+            .semantics(mergeDescendants = true) { contentDescription = "$name $current of $total" },
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         repeat(total) {

@@ -196,18 +196,18 @@ fun DayLabel(day: LocalDate) = Text(
 fun WindowRules() {
     InfoCard {
         Text("How to use your window", style = MaterialTheme.typography.titleMedium)
-        WindowRule(R.drawable.ic_sun, "Get up at the same time every day, also at weekends and after a bad night.")
-        WindowRule(R.drawable.ic_today, "Go to bed only when you are sleepy, and not before your bedtime.")
-        WindowRule(
+        IconText(R.drawable.ic_sun, "Get up at the same time every day, also at weekends and after a bad night.")
+        IconText(R.drawable.ic_today, "Go to bed only when you are sleepy, and not before your bedtime.")
+        IconText(
             R.drawable.ic_clock,
             "Awake for what feels like 15 minutes? Get up and do something calm. Go back when you are sleepy.",
         )
-        WindowRule(R.drawable.ic_no, "Don't nap or lie down during the day.")
+        IconText(R.drawable.ic_no, "Don't nap or lie down during the day.")
     }
 }
 
 @Composable
-private fun WindowRule(@DrawableRes icon: Int, text: String) {
+fun IconText(@DrawableRes icon: Int, text: String) {
     Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
         IconCircle(icon)
         Text(text, Modifier.weight(1f))

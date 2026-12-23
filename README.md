@@ -9,6 +9,8 @@ advice.
 
 ## What it does
 
+- **Introduction:** what sleep restriction is and how the app works, on the first start and
+  again in Settings
 - **Morning diary:** a few questions, one at a time, about the night, sleep quality and
   daytime sleepiness
 - **Sleep efficiency:** time asleep divided by time in bed, per night and on average
