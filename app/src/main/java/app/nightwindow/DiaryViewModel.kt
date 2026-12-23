@@ -33,8 +33,14 @@ class DiaryViewModel(private val store: DiaryStore, private val onChanged: (Diar
 
     /** The app can stay open overnight, so the date is checked every time it comes back. */
     fun refreshToday() {
-        today = diaryDate(LocalDateTime.now())
+        val now = diaryDate(LocalDateTime.now())
+        if (now != today) beforeDecision = null
+        today = now
     }
+
+    /** The programme before today's last decision about the window, as long as that can be undone. */
+    var beforeDecision by mutableStateOf<Program?>(null)
+        private set
 
     fun saveNight(night: Night) =
         update(diary.copy(nights = diary.nights.filter { it.date != night.date } + night))
@@ -46,11 +52,23 @@ class DiaryViewModel(private val store: DiaryStore, private val onChanged: (Diar
 
     fun setWakeTime(wakeTime: LocalTime) = updateProgram { it.withWakeTime(wakeTime, today) }
 
-    /** Applies from this evening. The next review follows after 7 nights. */
-    fun decideWindow(minutes: Int) = updateProgram { it.copy(decisions = it.decisions + WindowDecision(today, minutes)) }
+    fun startWindow(minutes: Int, wakeTime: LocalTime) =
+        decide(WindowDecision(today, minutes)) { it.withWakeTime(wakeTime, today) }
 
-    fun finishWithWindow(minutes: Int) =
-        updateProgram { it.copy(decisions = it.decisions + WindowDecision(today, minutes, finished = true)) }
+    /** Applies from this evening. The next review follows after 7 nights. */
+    fun decideWindow(minutes: Int) = decide(WindowDecision(today, minutes))
+
+    fun finishWithWindow(minutes: Int) = decide(WindowDecision(today, minutes, finished = true))
+
+    private fun decide(decision: WindowDecision, change: (Program) -> Program = { it }) {
+        val before = diary.program
+        updateProgram { change(it).copy(decisions = it.decisions + decision) }
+        beforeDecision = before
+    }
+
+    fun undoDecision() {
+        beforeDecision?.let { before -> updateProgram { before } }
+    }
 
     fun stopWindow() = updateProgram { it.copy(decisions = it.decisions + WindowDecision(today, null)) }
 
@@ -87,6 +105,7 @@ class DiaryViewModel(private val store: DiaryStore, private val onChanged: (Diar
 
     fun confirmRestore() {
         pendingRestore?.let(::update)
+        beforeDecision = null
         pendingRestore = null
         backupMessage = "Backup restored."
     }
@@ -106,7 +125,10 @@ class DiaryViewModel(private val store: DiaryStore, private val onChanged: (Diar
         }
     }
 
-    private fun updateProgram(change: (Program) -> Program) = update(diary.copy(program = change(diary.program)))
+    private fun updateProgram(change: (Program) -> Program) {
+        update(diary.copy(program = change(diary.program)))
+        beforeDecision = null
+    }
 
     private fun update(changed: Diary) {
         val sorted = changed.sorted()

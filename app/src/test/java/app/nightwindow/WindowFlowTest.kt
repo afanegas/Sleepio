@@ -3,6 +3,7 @@ package app.nightwindow
 import android.app.Application
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -71,27 +72,37 @@ class WindowFlowTest {
         compose.waitForIdle()
     }
 
+    /** For the buttons at the bottom, which don't scroll. */
+    private fun click(text: String) {
+        compose.onNodeWithText(text).performClick()
+        compose.waitForIdle()
+    }
+
     @Test fun `from the baseline to the first window`() {
         open(Diary(week(LocalTime.of(22, 30), awake = 105))) // 6 h 15 min of 8 h
         scrollAndClick("Start safety check")
-        scrollAndClick("None of these apply")
+        click("None of these apply")
         scrollAndClick("See my window")
         compose.onNodeWithText("00:15").assertExists()
-        scrollAndClick("Start tonight")
+        click("Start tonight")
 
         compose.onNodeWithText("Tonight").assertIsDisplayed()
         compose.onNodeWithText("00:15").assertIsDisplayed()
-        compose.onNodeWithText("Next review", substring = true).assertExists()
+        compose.onNodeWithText("Weekly review on ", substring = true).assertExists()
+        compose.onNodeWithText("Your sleep window starts tonight.").assertExists()
         assertEquals(
             Program(true, LocalTime.of(6, 30), listOf(WindowDecision(today, 375))),
             store.load().program,
         )
+        scrollAndClick("Undo")
+        assertEquals(Program(true), store.load().program)
+        compose.onNodeWithText("See my window").assertExists()
     }
 
     @Test fun `a condition in the safety check prevents the window`() {
         open(Diary(week(LocalTime.of(22, 30), awake = 105)))
         scrollAndClick("Start safety check")
-        scrollAndClick("At least one applies")
+        click("At least one applies")
         compose.onNodeWithText("Diary only").assertExists()
         compose.onNodeWithText("See my window").assertDoesNotExist()
     }
@@ -100,10 +111,18 @@ class WindowFlowTest {
         val program = Program(true, LocalTime.of(6, 30), listOf(WindowDecision(today.minusDays(7), 375)))
         open(Diary(week(LocalTime.of(0, 15), awake = 45), program)) // 88 %
         scrollAndClick("Open weekly review")
-        compose.onNodeWithText("Suggestion: 15 minutes longer").assertExists()
-        scrollAndClick("Accept")
-        compose.onNodeWithText("00:00").assertExists()
+        compose.onNodeWithText("15 minutes more in bed").assertExists()
+        click("Go to bed at 00:00")
+        compose.onNodeWithText("New bedtime 00:00, from tonight.").assertExists()
         assertEquals(WindowDecision(today, 390), store.load().program.decisions.last())
+        scrollAndClick("Undo")
+        assertEquals(program, store.load().program)
+        compose.onNodeWithText("Undo").assertDoesNotExist()
+
+        scrollAndClick("Open weekly review")
+        click("Keep 00:15")
+        compose.onNodeWithText("Your window stays the same.").assertExists()
+        assertEquals(WindowDecision(today, 375), store.load().program.decisions.last())
 
         compose.onNodeWithText("Settings").performClick()
         scrollAndClick("Your window")
@@ -112,6 +131,33 @@ class WindowFlowTest {
         compose.onNodeWithText("Today").performClick()
         compose.onNodeWithText("Tonight").assertDoesNotExist()
         assertEquals(WindowDecision(today, null), store.load().program.decisions.last())
+    }
+
+    @Test fun `an own bedtime must leave 6 to 9 hours`() {
+        val program = Program(true, LocalTime.of(6, 30), listOf(WindowDecision(today.minusDays(7), 375)))
+        open(Diary(week(LocalTime.of(0, 15), awake = 85), program)) // 77 %
+        scrollAndClick("Open weekly review")
+        compose.onNodeWithText("15 minutes less in bed").assertExists()
+        click("Own bedtime")
+        compose.onNodeWithContentDescription("Own bedtime: 5 minutes later").performClick()
+        compose.onNodeWithText("That is 5 h 55 min in bed. You can choose 6 to 9 hours.").assertExists()
+        compose.onNodeWithText("Save").assertIsNotEnabled()
+        repeat(2) { compose.onNodeWithContentDescription("Own bedtime: 5 minutes earlier").performClick() }
+        click("Save")
+        compose.onNodeWithText("New bedtime 00:25, from tonight.").assertExists()
+        assertEquals(WindowDecision(today, 365), store.load().program.decisions.last())
+    }
+
+    @Test fun `three very sleepy days bring a longer window in the review`() {
+        val program = Program(true, LocalTime.of(6, 30), listOf(WindowDecision(today.minusDays(7), 375)))
+        open(Diary(week(LocalTime.of(0, 15), awake = 85, Sleepiness.STRONG), program))
+        scrollAndClick("Open weekly review")
+        compose.onNodeWithText("30 minutes more in bed").assertExists()
+        compose.onNodeWithText("Very sleepy on 7 of 7 days").assertExists()
+        compose.onNodeWithText("Your sleep efficiency").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.onNodeWithText("Tonight").assertExists()
+        assertEquals(program, store.load().program)
     }
 
     @Test fun `nodding off brings a warning and a longer window`() {

@@ -10,7 +10,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -32,28 +31,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import java.time.LocalTime
 import kotlin.math.abs
-
-@Composable
-fun TimeQuestion(
-    question: String,
-    value: LocalTime,
-    onChange: (LocalTime) -> Unit,
-) {
-    var open by rememberSaveable { mutableStateOf(false) }
-
-    Row(
-        Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(question, Modifier.weight(1f))
-        OutlinedButton(onClick = { open = true }) { Text(value.display()) }
-    }
-
-    if (open) {
-        TimeDialog(question, value, onPick = { onChange(it); open = false }, onDismiss = { open = false })
-    }
-}
 
 /** A large time that opens the clock dial. */
 @Composable
@@ -99,6 +76,7 @@ fun TimeStepsDialog(
     note: (LocalTime) -> String,
     onSave: (LocalTime) -> Unit,
     onDismiss: () -> Unit,
+    isAllowed: (LocalTime) -> Boolean = { true },
 ) {
     var time by rememberSaveable { mutableStateOf(initial) }
     AlertDialog(
@@ -118,7 +96,7 @@ fun TimeStepsDialog(
                 Text(note(time), Modifier.fillMaxWidth())
             }
         },
-        confirmButton = { TextButton(onClick = { onSave(time) }) { Text("Save") } },
+        confirmButton = { TextButton(onClick = { onSave(time) }, enabled = isAllowed(time)) { Text("Save") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
 }

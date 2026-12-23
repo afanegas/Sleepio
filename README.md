@@ -14,7 +14,7 @@ advice.
 - **Sleep efficiency:** time asleep divided by time in bed, per night and on average
 - **Safety check:** no sleep window if a condition makes sleep restriction risky
 - **Sleep window:** a first window after 7 baseline nights, then a weekly suggestion
-  that you accept or decline
+  that you accept, decline or replace with your own bedtime
 - **Protection:** a warning and a longer window when you are too sleepy, advice to see
   a doctor when progress stalls, and a clear end once you feel good
 - **History:** charts and averages for a week, a month or 4 months, compared with the time

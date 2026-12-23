@@ -42,7 +42,7 @@ fun SettingsGroup(title: String, rows: @Composable ColumnScope.() -> Unit) {
     }
 }
 
-/** A setting with its current value below the name. [first] and [last] round the ends of a group. */
+/** A setting with its current value below the name. */
 @Composable
 fun SettingsRow(
     @DrawableRes icon: Int,
@@ -53,13 +53,41 @@ fun SettingsRow(
     last: Boolean = false,
     onClick: (() -> Unit)? = null,
     trailing: @Composable RowScope.() -> Unit = {},
-) {
+) = GroupRow({ IconCircle(icon) }, title, info, modifier, first, last, onClick, trailing)
+
+@Composable
+fun IconCircle(@DrawableRes icon: Int) {
+    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
+        Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+            Icon(painterResource(icon), contentDescription = null, Modifier.size(22.dp))
+        }
+    }
+}
+
+/** The background of one row of a group. [first] and [last] round its ends. */
+@Composable
+fun GroupSurface(first: Boolean, last: Boolean, content: @Composable () -> Unit) {
     val top = if (first) 20.dp else 6.dp
     val bottom = if (last) 20.dp else 6.dp
     Surface(
         shape = RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom),
         color = MaterialTheme.colorScheme.surfaceContainerHighest,
-    ) {
+        content = content,
+    )
+}
+
+@Composable
+fun GroupRow(
+    leading: @Composable () -> Unit,
+    title: String,
+    info: String,
+    modifier: Modifier = Modifier,
+    first: Boolean = false,
+    last: Boolean = false,
+    onClick: (() -> Unit)? = null,
+    trailing: @Composable RowScope.() -> Unit = {},
+) {
+    GroupSurface(first, last) {
         Row(
             modifier
                 .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
@@ -69,11 +97,7 @@ fun SettingsRow(
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
-                Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
-                    Icon(painterResource(icon), contentDescription = null, Modifier.size(22.dp))
-                }
-            }
+            leading()
             Column(Modifier.weight(1f)) {
                 Text(title, style = MaterialTheme.typography.titleMedium)
                 Text(
