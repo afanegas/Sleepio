@@ -85,11 +85,7 @@ fun NightwindowApp(viewModel: DiaryViewModel) {
         BackHandler(onBack = closeDetail)
         FirstWindowScreen(
             stage = stage,
-            onStart = { wakeTime ->
-                viewModel.setWakeTime(wakeTime)
-                viewModel.decideWindow(stage.minutes)
-                closeDetail()
-            },
+            onStart = { viewModel.startWindow(stage.minutes, it); closeDetail() },
             onClose = closeDetail,
         )
         return
@@ -99,6 +95,8 @@ fun NightwindowApp(viewModel: DiaryViewModel) {
         ReviewScreen(
             stage = stage,
             review = stage.review,
+            nights = nights,
+            today = today,
             onDecide = { viewModel.decideWindow(it); closeDetail() },
             onFinish = { viewModel.finishWithWindow(stage.minutes); closeDetail() },
             onClose = closeDetail,
@@ -127,7 +125,10 @@ fun NightwindowApp(viewModel: DiaryViewModel) {
                     diary = diary,
                     stage = stage,
                     today = today,
+                    beforeDecision = viewModel.beforeDecision,
+                    onUndo = viewModel::undoDecision,
                     onOpenNight = { editing = it },
+                    onOpenHistory = { tab = Tab.HISTORY },
                     onOpenDetail = { detail = it },
                     onWindow = viewModel::decideWindow,
                 )

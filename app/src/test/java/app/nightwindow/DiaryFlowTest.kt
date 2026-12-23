@@ -5,8 +5,6 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -42,7 +40,7 @@ class DiaryFlowTest {
     private fun assertShown(text: String) = compose.onNodeWithText(text).assertExists()
 
     @Test fun `fill in, correct and delete a night`() {
-        compose.onNodeWithText("Baseline: 0 of 7 nights").assertIsDisplayed()
+        compose.onNodeWithText("Sleep as you usually do. 0 of 7 recorded.").assertIsDisplayed()
         click("Fill in diary")
         adjust("To bed: 15 minutes later")
         adjust("To bed: 5 minutes earlier")
@@ -65,8 +63,8 @@ class DiaryFlowTest {
         assertShown("7 h asleep, 88% of your time in bed")
         assertShown("07:05")
         click("Save")
-        compose.onNodeWithText("Baseline: 1 of 7 nights").assertIsDisplayed()
-        compose.onAllNodesWithText("7 h 00 min").onFirst().assertIsDisplayed()
+        compose.onNodeWithText("Sleep as you usually do. 1 of 7 recorded.").assertIsDisplayed()
+        compose.onNodeWithText("7 h 00 min asleep, 23:10 to 07:10").assertExists()
 
         click("History")
         scrollAndClick("7 h 00 min asleep, 23:10 to 07:10")
@@ -128,6 +126,6 @@ class DiaryFlowTest {
         assertShown("When did you go to bed?")
         compose.onNodeWithContentDescription("Back").assertDoesNotExist()
         click("Cancel")
-        assertShown("Baseline: 0 of 7 nights")
+        assertShown("Sleep as you usually do. 0 of 7 recorded.")
     }
 }
